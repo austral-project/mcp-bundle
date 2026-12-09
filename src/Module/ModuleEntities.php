@@ -16,6 +16,7 @@ namespace Austral\McpBundle\Module;
 use Austral\AdminBundle\Page\EntityQuery;
 use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
+use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\FormBundle\Form\Type\AustralFormType;
 use Austral\McpBundle\Exception\McpToolException;
 use Austral\McpBundle\Schema\ExposedField;
@@ -189,22 +190,30 @@ final class ModuleEntities
 
   /**
    * output
-   * An entity as the tools <module>_get and <module>_update return it.
+   * An entity as the tools <module>_get and <module>_update return it; for a translated module, with the language
+   * of the values and the languages of the existing translations of the entity.
    *
    * @param ModuleContext        $context
    * @param object               $object
    * @param array<string, mixed> $values  Values of the exposed fields, by name
    *
-   * @return array{id: string, label: string, fields: array<string, mixed>|\stdClass}
+   * @return array{id: string, label: string, language?: string|null, languages?: list<string>, fields: array<string, mixed>|\stdClass}
    */
   public function output(ModuleContext $context, object $object, array $values): array
   {
-    return [
+    $output = [
       'id' => $this->identifier($context, $object),
       'label' => $this->label($object),
-      // An empty PHP array is a JSON list: the fields are an object.
-      'fields' => [] !== $values ? $values : new \stdClass(),
     ];
+    if ($context->isTranslated() && $object instanceof TranslateMasterInterface)
+    {
+      $output['language'] = $context->getLanguage();
+      $output['languages'] = EntityLanguage::languages($object);
+    }
+    // An empty PHP array is a JSON list: the fields are an object.
+    $output['fields'] = [] !== $values ? $values : new \stdClass();
+
+    return $output;
   }
 
   /**

@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace Austral\McpBundle\Module\Action;
 
 use Austral\AdminBundle\Module\ModuleAction;
+use Austral\Contracts\Translate\TranslateMasterInterface;
+use Austral\McpBundle\Exception\McpToolException;
+use Austral\McpBundle\Module\EntityLanguage;
 use Austral\McpBundle\Module\McpModuleDefinition;
 use Austral\McpBundle\Module\ModuleContext;
 use Austral\McpBundle\Module\ModuleEntities;
@@ -27,7 +30,9 @@ use Mcp\Schema\ToolAnnotations;
  *
  * The tool <module>_get: the fields of an entity exposed by the module, those of the form of the admin module
  * (less the excluded ones). Needs the right "edit" of the admin module: the admin shows these fields only in the
- * form of an entity.
+ * form of an entity. For a translated module, the argument "language" chooses the translation read (an existing
+ * one; by default the language of the user when the entity has it, else its reference translation) and the result
+ * gives the language read and the languages of the entity (EntityLanguage).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -37,10 +42,12 @@ final class GetAction
    * GetAction constructor
    *
    * @param ModuleEntities $entities
+   * @param EntityLanguage $language
    * @param McpTranslator  $translator
    */
   public function __construct(
     private readonly ModuleEntities $entities,
+    private readonly EntityLanguage $language,
     private readonly McpTranslator $translator,
   ) {
   }
@@ -63,27 +70,36 @@ final class GetAction
       '%list%' => $context->getToolName(McpModuleDefinition::ACTION_LIST),
     ];
     $properties = ModuleEntities::properties($this->entities->fields($context, $this->entities->form($context)));
+    $translated = $context->isTranslated();
+    $input = ['id' => ['type' => 'string', 'description' => $this->translator->trans('mcp.tools.get.id', $parameters)]];
+    $output = ['id' => ['type' => 'string'], 'label' => ['type' => 'string']];
+    if ($translated)
+    {
+      $input[EntityLanguage::ARGUMENT] = $this->language->argumentSchema('mcp.tools.get.language', $parameters);
+      $output['language'] = ['type' => ['string', 'null']];
+      $output['languages'] = ['type' => 'array', 'items' => ['type' => 'string']];
+    }
+    $output['fields'] = ['type' => 'object', 'properties' => [] !== $properties ? $properties : new \stdClass()];
+    $description = $this->translator->trans('mcp.tools.get.description', $parameters);
+    if ($translated)
+    {
+      $description .= ' '.$this->translator->trans('mcp.tools.get.description_translated', $parameters);
+    }
     $definition = new Tool(
       $context->getToolName(McpModuleDefinition::ACTION_GET),
       $this->translator->trans('mcp.tools.get.title', $parameters),
       [
         'type' => 'object',
-        'properties' => [
-          'id' => ['type' => 'string', 'description' => $this->translator->trans('mcp.tools.get.id', $parameters)],
-        ],
+        'properties' => $input,
         'required' => ['id'],
         'additionalProperties' => false,
       ],
-      trim($this->translator->trans('mcp.tools.get.description', $parameters).' '.$context->getDescription()),
+      trim($description.' '.$context->getDescription()),
       new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
       outputSchema: [
         'type' => 'object',
-        'properties' => [
-          'id' => ['type' => 'string'],
-          'label' => ['type' => 'string'],
-          'fields' => ['type' => 'object', 'properties' => [] !== $properties ? $properties : new \stdClass()],
-        ],
-        'required' => ['id', 'label', 'fields'],
+        'properties' => $output,
+        'required' => $translated ? ['id', 'label', 'language', 'languages', 'fields'] : ['id', 'label', 'fields'],
       ],
     );
 
@@ -97,10 +113,16 @@ final class GetAction
    * @param array<string, mixed> $arguments
    *
    * @return array<string, mixed>
+   *
+   * @throws McpToolException when the entity does not exist or has no translation in the language requested
    */
   private function execute(ModuleContext $context, array $arguments): array
   {
     $object = $this->entities->find($context, \is_string($arguments['id'] ?? null) ? $arguments['id'] : '');
+    if ($context->isTranslated() && $object instanceof TranslateMasterInterface)
+    {
+      $context = EntityLanguage::apply($context, $object, $this->language->resolve($object, EntityLanguage::requested($arguments)));
+    }
     $form = $this->entities->form($context, $object);
 
     return $this->entities->output($context, $object, $this->entities->values($this->entities->fields($context, $form), $form));

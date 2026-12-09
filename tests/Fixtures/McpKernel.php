@@ -18,14 +18,17 @@ use Austral\DesignBundle\AustralDesignBundle;
 use Austral\EntityBundle\AustralEntityBundle;
 use Austral\EntityBundle\EntityManager\EntityManager;
 use Austral\EntityFileBundle\AustralEntityFileBundle;
+use Austral\EntityTranslateBundle\AustralEntityTranslateBundle;
 use Austral\FilterBundle\AustralFilterBundle;
 use Austral\FormBundle\AustralFormBundle;
 use Austral\HttpBundle\AustralHttpBundle;
 use Austral\ListBundle\AustralListBundle;
 use Austral\McpBundle\AustralMcpBundle;
 use Austral\McpBundle\Tests\Fixtures\Admin\NewsAdmin;
+use Austral\McpBundle\Tests\Fixtures\Admin\PageAdmin;
 use Austral\McpBundle\Tests\Fixtures\Entity\McpAccessToken;
 use Austral\McpBundle\Tests\Fixtures\Entity\News;
+use Austral\McpBundle\Tests\Fixtures\Entity\Page;
 use Austral\McpBundle\Tests\Fixtures\Module\PublishAction;
 use Austral\McpBundle\Tests\Fixtures\Security\Group;
 use Austral\McpBundle\Tests\Fixtures\Security\Role;
@@ -56,8 +59,8 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
 /**
  * Austral Mcp Kernel of the tests.
  *
- * Application of the tests: the admin with the module "news" (NewsAdmin) on SQLite in memory, security-bundle for
- * the users, the MCP server on /mcp behind a firewall "access_token" (as the recipe adds it to security.yaml) and a
+ * Application of the tests: the admin with the module "news" (NewsAdmin) and the module "page" of a translated
+ * entity (PageAdmin, entity-translate-bundle) on SQLite in memory, security-bundle for the users, the MCP server on /mcp behind a firewall "access_token" (as the recipe adds it to security.yaml) and a
  * tool of the application (StatsTool, tagged by the autoconfiguration). The MCP modules are given to the
  * constructor.
  *
@@ -90,6 +93,13 @@ final class McpKernel extends Kernel
   ];
 
   /**
+   * MCP module of the translated entity Page, declared by the tests of the translated modules.
+   *
+   * @var array<string, mixed>
+   */
+  public const array PAGE_MODULE = ['admin_module' => 'page'];
+
+  /**
    * McpKernel constructor
    *
    * @param string                              $environment
@@ -115,6 +125,7 @@ final class McpKernel extends Kernel
     yield new AustralEntityBundle();
     yield new AustralHttpBundle();
     yield new AustralEntityFileBundle();
+    yield new AustralEntityTranslateBundle();
     yield new AustralFormBundle();
     yield new AustralListBundle();
     yield new AustralFilterBundle();
@@ -249,7 +260,10 @@ final class McpKernel extends Kernel
       $container->loadFromExtension('twig_component', ['anonymous_template_directory' => 'components/']);
       $container->loadFromExtension('austral_admin', [
         'build' => __DIR__.'/build/entrypoints.json',
-        'modules' => ['news' => ['name' => 'News', 'class' => NewsAdmin::class, 'entity_manager' => 'austral.mcp.tests.news_entity_manager']],
+        'modules' => [
+          'news' => ['name' => 'News', 'class' => NewsAdmin::class, 'entity_manager' => 'austral.mcp.tests.news_entity_manager'],
+          'page' => ['name' => 'Page', 'class' => PageAdmin::class, 'entity_manager' => 'austral.mcp.tests.page_entity_manager'],
+        ],
       ]);
       $container->register('austral.mcp.tests.news_entity_manager', EntityManager::class)
         ->setArguments([
@@ -257,7 +271,14 @@ final class McpKernel extends Kernel
           '$eventDispatcher' => new Reference('event_dispatcher'),
           '$class' => News::class,
         ]);
+      $container->register('austral.mcp.tests.page_entity_manager', EntityManager::class)
+        ->setArguments([
+          '$doctrineEntityManager' => new Reference('doctrine.orm.entity_manager'),
+          '$eventDispatcher' => new Reference('event_dispatcher'),
+          '$class' => Page::class,
+        ]);
       $container->register(NewsAdmin::class, NewsAdmin::class)->addTag('austral.admin');
+      $container->register(PageAdmin::class, PageAdmin::class)->addTag('austral.admin');
       // A tool of the application: tagged austral.mcp.tool by the autoconfiguration of the bundle
       $container->register(StatsTool::class, StatsTool::class)->setAutoconfigured(true);
 

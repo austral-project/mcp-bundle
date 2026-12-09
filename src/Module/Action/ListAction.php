@@ -16,6 +16,8 @@ namespace Austral\McpBundle\Module\Action;
 use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Page\EntityQuery;
+use Austral\Contracts\Translate\TranslateMasterInterface;
+use Austral\McpBundle\Module\EntityLanguage;
 use Austral\McpBundle\Module\McpModuleDefinition;
 use Austral\McpBundle\Module\ModuleContext;
 use Austral\McpBundle\Module\ModuleEntities;
@@ -32,7 +34,10 @@ use Mcp\Schema\ToolAnnotations;
  *
  * The tool <module>_list: the entities of the module, paginated, read with the queries of the admin (its
  * restrictions apply), with a simple search in the text fields exposed by the module. Each entity is given by its
- * id and its label, the tool <module>_get reads its fields. Needs the right "list" of the admin module.
+ * id and its label, the tool <module>_get reads its fields. Needs the right "list" of the admin module. For a
+ * translated module, the argument "language" chooses the language of the labels (an entity without a translation
+ * in it is given in its default language, see EntityLanguage) and each entity gives the language of its label and
+ * the languages of its translations; the search stays on the fields of the entity itself, not on its translations.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -63,10 +68,12 @@ final class ListAction
    * ListAction constructor
    *
    * @param ModuleEntities $entities
+   * @param EntityLanguage $language
    * @param McpTranslator  $translator
    */
   public function __construct(
     private readonly ModuleEntities $entities,
+    private readonly EntityLanguage $language,
     private readonly McpTranslator $translator,
   ) {
   }
@@ -88,19 +95,26 @@ final class ListAction
       '%module%' => $context->getLabel(),
       '%get%' => $context->getToolName(McpModuleDefinition::ACTION_GET),
     ];
+    $properties = [
+      'page' => ['type' => 'integer', 'minimum' => 1, 'default' => 1, 'description' => $this->translator->trans('mcp.tools.list.page')],
+      'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_LIMIT, 'default' => self::DEFAULT_LIMIT, 'description' => $this->translator->trans('mcp.tools.list.limit')],
+      'search' => ['type' => 'string', 'maxLength' => self::SEARCH_MAX_LENGTH, 'description' => $this->translator->trans('mcp.tools.list.search')],
+    ];
+    $description = $this->translator->trans('mcp.tools.list.description', $parameters);
+    if ($context->isTranslated())
+    {
+      $properties[EntityLanguage::ARGUMENT] = $this->language->argumentSchema('mcp.tools.list.language', $parameters);
+      $description .= ' '.$this->translator->trans('mcp.tools.list.description_translated', $parameters);
+    }
     $definition = new Tool(
       $context->getToolName(McpModuleDefinition::ACTION_LIST),
       $this->translator->trans('mcp.tools.list.title', $parameters),
       [
         'type' => 'object',
-        'properties' => [
-          'page' => ['type' => 'integer', 'minimum' => 1, 'default' => 1, 'description' => $this->translator->trans('mcp.tools.list.page')],
-          'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_LIMIT, 'default' => self::DEFAULT_LIMIT, 'description' => $this->translator->trans('mcp.tools.list.limit')],
-          'search' => ['type' => 'string', 'maxLength' => self::SEARCH_MAX_LENGTH, 'description' => $this->translator->trans('mcp.tools.list.search')],
-        ],
+        'properties' => $properties,
         'additionalProperties' => false,
       ],
-      trim($this->translator->trans('mcp.tools.list.description', $parameters).' '.$context->getDescription()),
+      trim($description.' '.$context->getDescription()),
       new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     );
 
@@ -136,13 +150,30 @@ final class ListAction
     $queryBuilder->setFirstResult(($page - 1) * $limit)->setMaxResults($limit);
 
     $paginator = new Paginator($queryBuilder->getQuery());
+    $requested = $context->isTranslated() ? EntityLanguage::requested($arguments) : null;
     $items = [];
     foreach ($paginator as $object)
     {
-      if (\is_object($object))
+      if (!\is_object($object))
+      {
+        continue;
+      }
+      if (!$context->isTranslated() || !$object instanceof TranslateMasterInterface)
       {
         $items[] = ['id' => $this->entities->identifier($context, $object), 'label' => $this->entities->label($object)];
+        continue;
       }
+      $language = $this->language->preferred($object, $requested);
+      if (null !== $language)
+      {
+        $object->setCurrentLanguage($language);
+      }
+      $items[] = [
+        'id' => $this->entities->identifier($context, $object),
+        'label' => $this->entities->label($object),
+        'language' => $language,
+        'languages' => EntityLanguage::languages($object),
+      ];
     }
     $total = \count($paginator);
 

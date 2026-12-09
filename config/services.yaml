@@ -23,19 +23,28 @@ services:
       $formRegistry: '@form.registry'
       $schemas: '@Austral\McpBundle\Schema\FieldSchemaFactory'
 
+  # Language of the content of the translated entities (the user of the call, its token)
+  Austral\McpBundle\Module\EntityLanguage:
+    arguments:
+      $tokenStorage: '@security.token_storage'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
   Austral\McpBundle\Module\Action\ListAction:
     arguments:
       $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $language: '@Austral\McpBundle\Module\EntityLanguage'
       $translator: '@Austral\McpBundle\Translation\McpTranslator'
 
   Austral\McpBundle\Module\Action\GetAction:
     arguments:
       $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $language: '@Austral\McpBundle\Module\EntityLanguage'
       $translator: '@Austral\McpBundle\Translation\McpTranslator'
 
   Austral\McpBundle\Module\Action\UpdateAction:
     arguments:
       $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $language: '@Austral\McpBundle\Module\EntityLanguage'
       $formHandler: '@Austral\FormBundle\Handler\FormHandler'
       $sanitizer: '@Austral\McpBundle\Sanitizer\WysiwygSanitizer'
       $translator: '@Austral\McpBundle\Translation\McpTranslator'

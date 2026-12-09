@@ -228,6 +228,19 @@ A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_AC
 
 The value of a field depends on its form type: a string for the texts, the dates (in the format of the field, given in its description) and the HTML of the wysiwyg fields; a boolean, an integer or a number; the value (or the list of values) of a choice field; the id (or the list of ids) of an entity field.
 
+### Translated entities
+
+When the entity of the admin module is translated (`TranslateMasterInterface`, entity-translate-bundle), the tools of the module take an optional argument `language` (the other modules do not have it). The language of the request of the MCP call says nothing about the content: the language is chosen explicitly and applied to the module of the admin (`Module::withLanguage()`, `FormPage::createForm()` sets it on the entity) and to the entity (`setCurrentLanguage()`) before anything is read or written.
+
+- **Default language**: the language of the user of the token (`getLanguage()`) when the entity has a translation in it, else the language of its reference translation (`getTranslateReferent()`).
+- `<module>_get`: `language` chooses the translation read; the result also gives `language` (the language read) and `languages` (the languages of the existing translations of the entity). A language without translation is refused.
+- `<module>_update`: `language` chooses the translation changed. Only an existing translation can be changed: a language without translation is refused (error `mcp.errors.language_unavailable`, which gives the languages of the entity) and nothing is saved. After the save, the tool checks that the values were written into a saved translation of this language: otherwise it fails with an internal error, never a success.
+- `<module>_list`: `language` chooses the language of the labels (an entity without a translation in it is given in its default language); each item also gives `language` and `languages`. The search does not look in the translated fields.
+
+```json
+{"name": "page_update", "arguments": {"id": "0193…", "language": "fr", "fields": {"title": "Bienvenue"}}}
+```
+
 ## Security notes
 
 - **The same rights as the admin**: the AI can do nothing that the user of the token cannot do in the admin. A tool without module declares its own role.
@@ -244,6 +257,7 @@ For now:
 - no session: each HTTP request carries its token and its call, the server keeps nothing between two requests;
 - no OAuth: the clients that only offer OAuth cannot connect;
 - no tool `translate`, no journal of the actions of the AI, no draft to validate in the admin: the changes of `<module>_update` are saved as in the admin;
+- no creation of a translation: `<module>_update` changes only an existing translation of a translated entity;
 - the modules of the admin with variants are refused;
 - the files, collections, sub-forms and passwords of the form are not exposed;
 - the search of `<module>_list` does not look in the translated fields.
