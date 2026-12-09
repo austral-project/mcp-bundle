@@ -1,0 +1,36 @@
+# Translations of mcp-bundle (domain austral): the texts given to the AI by the MCP server.
+mcp:
+  tools:
+    list:
+      title:                                    "List: %module%"
+      description:                              "Lists the %module%, page by page, with their id and their label. A search looks in the id and the text fields. Use %get% to read the fields of one of them."
+      page:                                     "Page to read, from 1."
+      limit:                                    "Number of results by page."
+      search:                                   "Text searched in the id and the text fields (optional)."
+    get:
+      title:                                    "Read: %module%"
+      description:                              "Reads the fields of one of the %module%, by its id (given by %list%)."
+      id:                                       "Id of the entity, given by %list%."
+    update:
+      title:                                    "Update: %module%"
+      description:                              "Changes some fields of one of the %module%: only the fields sent are changed, the others keep their value. Read the entity with %get% first. Returns the fields after the change."
+      id:                                       "Id of the entity, given by %get%."
+      fields:                                   "Fields to change, by name, with their new value."
+  fields:
+    required:                                   "Required."
+    format:                                     "Format: %format%."
+    entity:                                     "Id of a %entity%."
+    choices:                                    "Values: %choices%."
+    html:                                       "HTML: paragraphs, lists, links and inline formatting; the other tags and styles are removed on the server."
+  errors:
+    unknown_tool:                               "The tool \"%tool%\" does not exist or you are not allowed to use it."
+    arguments:                                  "The arguments of the tool \"%tool%\" are not valid."
+    not_found:                                  "No entity with the id \"%id%\", or you are not allowed to read it."
+    unknown_field:                              "The field \"%field%\" cannot be changed with this tool."
+    nothing_to_update:                          "No field to change."
+    invalid:                                    "The values are not valid, nothing was saved. Errors by field:"
+    internal:                                   "The tool failed because of an error of the server."
+    list_failed:                                "The list of the tools could not be built because of an error of the server. Try again later."
+    html_too_long:                              "An HTML value is longer than %max% bytes: send a shorter text."
+    html_invalid:                               "An HTML value could not be cleaned (malformed or nested tags): send a simpler HTML."
+    unauthenticated:                            "You are not authenticated: send a valid personal access token in the header \"Authorization: Bearer <token>\"."

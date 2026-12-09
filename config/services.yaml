@@ -1,0 +1,159 @@
+services:
+
+##### MCP modules (the arguments of the registry and of $extraActions are set by McpModulePass)
+  Austral\McpBundle\Module\McpModuleRegistry:
+    arguments:
+      $rawDefinitions: []
+
+  Austral\McpBundle\Translation\McpTranslator:
+    arguments:
+      $translator: '@translator'
+
+  Austral\McpBundle\Sanitizer\WysiwygSanitizer: ~
+
+  Austral\McpBundle\Schema\FieldSchemaFactory:
+    arguments:
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+  # The form of the admin module is built and saved by FormPage of admin-bundle
+  Austral\McpBundle\Module\ModuleEntities:
+    arguments:
+      $query: '@Austral\AdminBundle\Page\EntityQuery'
+      $formPage: '@Austral\AdminBundle\Page\FormPage'
+      $formRegistry: '@form.registry'
+      $schemas: '@Austral\McpBundle\Schema\FieldSchemaFactory'
+
+  Austral\McpBundle\Module\Action\ListAction:
+    arguments:
+      $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+  Austral\McpBundle\Module\Action\GetAction:
+    arguments:
+      $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+  Austral\McpBundle\Module\Action\UpdateAction:
+    arguments:
+      $entities: '@Austral\McpBundle\Module\ModuleEntities'
+      $formHandler: '@Austral\FormBundle\Handler\FormHandler'
+      $sanitizer: '@Austral\McpBundle\Sanitizer\WysiwygSanitizer'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+  Austral\McpBundle\Module\ModuleToolFactory:
+    arguments:
+      $moduleFactory: '@Austral\AdminBundle\Module\ModuleFactory'
+      $listAction: '@Austral\McpBundle\Module\Action\ListAction'
+      $getAction: '@Austral\McpBundle\Module\Action\GetAction'
+      $updateAction: '@Austral\McpBundle\Module\Action\UpdateAction'
+      $extraActions: ~
+      $requestStack: '@request_stack'
+      $authorizationChecker: '@security.authorization_checker'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+##### Tools of the request (built at their first use, forgotten by kernel.reset)
+  Austral\McpBundle\Tool\ToolRegistry:
+    arguments:
+      $modules: '@Austral\McpBundle\Module\McpModuleRegistry'
+      $moduleTools: '@Austral\McpBundle\Module\ModuleToolFactory'
+      $tools: !tagged_iterator austral.mcp.tool
+      $authorizationChecker: '@security.authorization_checker'
+    tags:
+      - { name: kernel.reset, method: reset }
+
+##### MCP server (mcp/sdk)
+  austral.mcp.schema_validator:
+    class: Mcp\Server\Capability\Discovery\SchemaValidator
+
+  Austral\McpBundle\Server\Handler\ListToolsRequestHandler:
+    arguments:
+      $tools: '@Austral\McpBundle\Tool\ToolRegistry'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+      $logger: '@?logger'
+
+  Austral\McpBundle\Server\Handler\CallToolRequestHandler:
+    arguments:
+      $tools: '@Austral\McpBundle\Tool\ToolRegistry'
+      $validator: '@austral.mcp.schema_validator'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+      $logger: '@?logger'
+
+  Austral\McpBundle\Server\McpServerFactory:
+    arguments:
+      $listTools: '@Austral\McpBundle\Server\Handler\ListToolsRequestHandler'
+      $callTool: '@Austral\McpBundle\Server\Handler\CallToolRequestHandler'
+      $logger: '@?logger'
+
+##### HTTP: PSR-7 bridge and controller (public: the controller resolver reads it from the container)
+  austral.mcp.psr17_factory:
+    class: Nyholm\Psr7\Factory\Psr17Factory
+
+  austral.mcp.psr_http_factory:
+    class: Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory
+    arguments:
+      $serverRequestFactory: '@austral.mcp.psr17_factory'
+      $streamFactory: '@austral.mcp.psr17_factory'
+      $uploadedFileFactory: '@austral.mcp.psr17_factory'
+      $responseFactory: '@austral.mcp.psr17_factory'
+
+  austral.mcp.http_foundation_factory:
+    class: Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory
+
+  Austral\McpBundle\Controller\McpController:
+    public: true
+    arguments:
+      $serverFactory: '@Austral\McpBundle\Server\McpServerFactory'
+      $psrHttpFactory: '@austral.mcp.psr_http_factory'
+      $httpFoundationFactory: '@austral.mcp.http_foundation_factory'
+      $responseFactory: '@austral.mcp.psr17_factory'
+      $streamFactory: '@austral.mcp.psr17_factory'
+      $tokenStorage: '@security.token_storage'
+      $trustResolver: '@security.authentication.trust_resolver'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+      $logger: '@?logger'
+    tags:
+      - { name: controller.service_arguments }
+
+##### Personal access tokens
+  Austral\McpBundle\EntityManager\McpAccessTokenEntityManager:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.mcp_access_token.class%'
+
+  Austral\McpBundle\Security\AccessTokenGenerator: ~
+
+  # token_handler of the authenticator access_token in security.yaml of the application
+  Austral\McpBundle\Security\AccessTokenHandler:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $generator: '@Austral\McpBundle\Security\AccessTokenGenerator'
+      $clock: '@?clock'
+
+  austral.mcp.access_token_handler:
+    alias: Austral\McpBundle\Security\AccessTokenHandler
+    public: true
+
+  Austral\McpBundle\Command\TokenCreateCommand:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'
+      $generator: '@Austral\McpBundle\Security\AccessTokenGenerator'
+      $clock: '@?clock'
+    tags:
+      - { name: console.command, command: 'austral:mcp:token:create' }
+
+  Austral\McpBundle\Command\TokenListCommand:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'
+      $clock: '@?clock'
+    tags:
+      - { name: console.command, command: 'austral:mcp:token:list' }
+
+  Austral\McpBundle\Command\TokenRevokeCommand:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $clock: '@?clock'
+    tags:
+      - { name: console.command, command: 'austral:mcp:token:revoke' }

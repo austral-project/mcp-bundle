@@ -1,0 +1,6 @@
+# Endpoint of the MCP server (Streamable HTTP): every method goes to the transport, which answers the ones it does
+# not serve. Imported by config/routes/austral_mcp.yaml of the application (recipe).
+austral_mcp:
+  path: /mcp
+  controller: Austral\McpBundle\Controller\McpController
+  methods: [GET, POST, DELETE, OPTIONS]

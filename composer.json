@@ -1,0 +1,105 @@
+{
+  "name": "austral/mcp-bundle",
+  "type": "symfony-bundle",
+  "description": "Austral Mcp Bundle: MCP server of the site, the AI of the user (Claude, ChatGPT…) reads and edits the content through the modules of the admin, with the same rights",
+  "keywords": [
+    "Austral",
+    "MCP",
+    "Model Context Protocol",
+    "AI",
+    "Admin"
+  ],
+  "license": "MIT",
+  "homepage": "https://austral.dev",
+  "authors": [
+    {
+      "name": "Matthieu Beurel",
+      "email": "matthieu@austral.dev",
+      "role": "Developer"
+    },
+    {
+      "name": "Austral contributors",
+      "homepage": "https://github.com/austral-project/mcp-bundle/graphs/contributors"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/austral-project/mcp-bundle/issues",
+    "source": "https://github.com/austral-project/mcp-bundle",
+    "docs": "https://austral.dev",
+    "security": "https://github.com/austral-project/.github/blob/master/SECURITY.md"
+  },
+  "require": {
+    "php": ">=8.4 <9.0",
+    "ext-ctype": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "austral/admin-bundle": "^4.0",
+    "austral/contracts": "^4.0",
+    "austral/entity-bundle": "^4.0",
+    "austral/form-bundle": "^4.0",
+    "austral/security-bundle": "^4.0",
+    "doctrine/dbal": "^4.0",
+    "doctrine/doctrine-bundle": "^3.2.2",
+    "doctrine/orm": "^3.7",
+    "mcp/sdk": "^0.10",
+    "nyholm/psr7": "^1.8",
+    "psr/clock": "^1.0",
+    "psr/container": "^1.1 || ^2.0",
+    "psr/http-factory": "^1.1",
+    "psr/http-message": "^1.1 || ^2.0",
+    "psr/log": "^1.0 || ^2.0 || ^3.0",
+    "symfony/config": "^7.4",
+    "symfony/console": "^7.4",
+    "symfony/dependency-injection": "^7.4",
+    "symfony/doctrine-bridge": "^7.4",
+    "symfony/form": "^7.4",
+    "symfony/html-sanitizer": "^7.4",
+    "symfony/http-foundation": "^7.4",
+    "symfony/http-kernel": "^7.4",
+    "symfony/psr-http-message-bridge": "^7.4",
+    "symfony/security-bundle": "^7.4",
+    "symfony/security-core": "^7.4",
+    "symfony/security-http": "^7.4",
+    "symfony/service-contracts": "^3.5",
+    "symfony/translation-contracts": "^3.5",
+    "symfony/uid": "^7.4",
+    "symfony/yaml": "^7.4"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.64",
+    "phpstan/phpstan": "^2.0",
+    "phpstan/phpstan-symfony": "^2.0",
+    "phpunit/phpunit": "^11.5",
+    "symfony/browser-kit": "^7.4",
+    "symfony/framework-bundle": "^7.4"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {
+      "php-http/discovery": false
+    }
+  },
+  "autoload": {
+    "psr-4": {
+      "Austral\\McpBundle\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Austral\\McpBundle\\Tests\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "scripts": {
+    "cs": "php-cs-fixer fix --dry-run --diff",
+    "cs-fix": "php-cs-fixer fix",
+    "phpstan": "phpstan analyse",
+    "test": "phpunit",
+    "check": [
+      "@cs",
+      "@phpstan",
+      "@test"
+    ]
+  }
+}

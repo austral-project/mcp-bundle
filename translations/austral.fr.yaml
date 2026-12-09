@@ -1,0 +1,36 @@
+# Traductions de mcp-bundle (domaine austral) : les textes donnés à l'IA par le serveur MCP.
+mcp:
+  tools:
+    list:
+      title:                                    "Liste : %module%"
+      description:                              "Liste les %module%, page par page, avec leur identifiant et leur libellé. Une recherche porte sur l'identifiant et les champs texte. Utiliser %get% pour lire les champs de l'un d'eux."
+      page:                                     "Page à lire, à partir de 1."
+      limit:                                    "Nombre de résultats par page."
+      search:                                   "Texte recherché dans l'identifiant et les champs texte (facultatif)."
+    get:
+      title:                                    "Lecture : %module%"
+      description:                              "Lit les champs de l'un des %module%, par son identifiant (donné par %list%)."
+      id:                                       "Identifiant de l'élément, donné par %list%."
+    update:
+      title:                                    "Modification : %module%"
+      description:                              "Modifie des champs de l'un des %module% : seuls les champs envoyés changent, les autres gardent leur valeur. Lire l'élément avec %get% avant. Renvoie les champs après la modification."
+      id:                                       "Identifiant de l'élément, donné par %get%."
+      fields:                                   "Champs à modifier, par nom, avec leur nouvelle valeur."
+  fields:
+    required:                                   "Obligatoire."
+    format:                                     "Format : %format%."
+    entity:                                     "Identifiant d'un élément %entity%."
+    choices:                                    "Valeurs : %choices%."
+    html:                                       "HTML : paragraphes, listes, liens et mise en forme du texte ; les autres balises et styles sont retirés par le serveur."
+  errors:
+    unknown_tool:                               "L'outil « %tool% » n'existe pas ou vous n'avez pas le droit de l'utiliser."
+    arguments:                                  "Les arguments de l'outil « %tool% » ne sont pas valides."
+    not_found:                                  "Aucun élément avec l'identifiant « %id% », ou vous n'avez pas le droit de le lire."
+    unknown_field:                              "Le champ « %field% » ne peut pas être modifié avec cet outil."
+    nothing_to_update:                          "Aucun champ à modifier."
+    invalid:                                    "Les valeurs ne sont pas valides, rien n'a été enregistré. Erreurs par champ :"
+    internal:                                   "L'outil a échoué à cause d'une erreur du serveur."
+    list_failed:                                "La liste des outils n'a pas pu être construite à cause d'une erreur du serveur. Réessayez plus tard."
+    html_too_long:                              "Une valeur HTML dépasse %max% octets : envoyez un texte plus court."
+    html_invalid:                               "Une valeur HTML n'a pas pu être nettoyée (balises mal formées ou imbriquées) : envoyez un HTML plus simple."
+    unauthenticated:                            "Vous n'êtes pas authentifié : envoyez un jeton d'accès personnel valide dans l'en-tête « Authorization: Bearer <jeton> »."

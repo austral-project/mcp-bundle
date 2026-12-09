@@ -1,0 +1,221 @@
+<?php
+
+/*
+ * This file is part of the Austral Mcp Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Austral\McpBundle\Module;
+
+use Austral\AdminBundle\Page\EntityQuery;
+use Austral\AdminBundle\Page\FormPage;
+use Austral\AdminBundle\Page\ListConfigurator;
+use Austral\FormBundle\Form\Type\AustralFormType;
+use Austral\McpBundle\Exception\McpToolException;
+use Austral\McpBundle\Schema\ExposedField;
+use Austral\McpBundle\Schema\FieldSchemaFactory;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormRegistryInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Austral Module Entities.
+ *
+ * The entities of an MCP module, read and saved as the admin does: through EntityQuery (the restrictions of the
+ * Admin, of the listeners and of the variants apply), with the form of the admin module built and saved by
+ * FormPage of admin-bundle (the events of the admin are dispatched). The form is submitted with the method PATCH
+ * (the fields that are not sent keep their value) and without CSRF token (the MCP calls are authenticated by an
+ * access token, never by a cookie).
+ *
+ * @author Matthieu Beurel <matthieu@austral.dev>
+ */
+final class ModuleEntities
+{
+  /**
+   * Method of the form: a partial submission.
+   */
+  public const string FORM_METHOD = 'PATCH';
+
+  /**
+   * ModuleEntities constructor
+   *
+   * @param EntityQuery           $query
+   * @param FormPage              $formPage
+   * @param FormRegistryInterface $formRegistry
+   * @param FieldSchemaFactory    $schemas
+   */
+  public function __construct(
+    private readonly EntityQuery $query,
+    private readonly FormPage $formPage,
+    private readonly FormRegistryInterface $formRegistry,
+    private readonly FieldSchemaFactory $schemas,
+  ) {
+  }
+
+  /**
+   * getQuery
+   *
+   * @return EntityQuery
+   */
+  public function getQuery(): EntityQuery
+  {
+    return $this->query;
+  }
+
+  /**
+   * find
+   *
+   * @param ModuleContext $context
+   * @param string        $id
+   *
+   * @return object
+   *
+   * @throws McpToolException when the entity does not exist or is outside the restrictions of the module
+   */
+  public function find(ModuleContext $context, string $id): object
+  {
+    try
+    {
+      return $this->query->find($context->getModule(), $context->getRequest(), $id);
+    }
+    catch (NotFoundHttpException $exception)
+    {
+      throw new McpToolException('mcp.errors.not_found', ['%id%' => $id], [], $exception);
+    }
+  }
+
+  /**
+   * identifier
+   *
+   * @param ModuleContext $context
+   * @param object        $object
+   *
+   * @return string Value of the identifier of the entity
+   */
+  public function identifier(ModuleContext $context, object $object): string
+  {
+    $metadata = $context->getModule()->getEntityManager()->getClassMetadata();
+    $value = $metadata?->getIdentifierValues($object)[$this->query->identifier($context->getModule())] ?? null;
+
+    return \is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
+  }
+
+  /**
+   * label
+   *
+   * @param object $object
+   *
+   * @return string Label of the entity, as in the admin
+   */
+  public function label(object $object): string
+  {
+    return ListConfigurator::label($object);
+  }
+
+  /**
+   * form
+   * Form of the admin module (FormPage::createForm()) for $object, or for a new entity (to read the fields).
+   *
+   * @param ModuleContext $context
+   * @param object|null   $object
+   *
+   * @return FormInterface<mixed>
+   */
+  public function form(ModuleContext $context, ?object $object = null): FormInterface
+  {
+    $module = $context->getModule();
+    $options = ['method' => self::FORM_METHOD];
+    // "csrf_protection" exists only when the CSRF extension of the form component is enabled.
+    if ($this->formRegistry->getType(AustralFormType::class)->getOptionsResolver()->isDefined('csrf_protection'))
+    {
+      $options['csrf_protection'] = false;
+    }
+
+    return $this->formPage->createForm($module, $context->getRequest(), $object ?? $this->formPage->newObject($module), false, $options);
+  }
+
+  /**
+   * save
+   * Saves the entity of a valid form built by form(), as the admin does (FormPage::save()).
+   *
+   * @param ModuleContext        $context
+   * @param FormInterface<mixed> $form
+   * @param object               $object
+   *
+   * @return void
+   */
+  public function save(ModuleContext $context, FormInterface $form, object $object): void
+  {
+    $this->formPage->save($context->getModule(), $context->getRequest(), $form, $object);
+  }
+
+  /**
+   * fields
+   *
+   * @param ModuleContext        $context
+   * @param FormInterface<mixed> $form    Built by form()
+   *
+   * @return array<string, ExposedField>
+   */
+  public function fields(ModuleContext $context, FormInterface $form): array
+  {
+    return $this->schemas->exposedFields($context->getDefinition(), $form);
+  }
+
+  /**
+   * values
+   *
+   * @param array<string, ExposedField> $fields
+   * @param FormInterface<mixed>        $form   Built by form()
+   *
+   * @return array<string, mixed> Values of the exposed fields, by name
+   */
+  public function values(array $fields, FormInterface $form): array
+  {
+    $values = [];
+    foreach ($fields as $name => $field)
+    {
+      $values[$name] = $field->read($form->get($name));
+    }
+
+    return $values;
+  }
+
+  /**
+   * output
+   * An entity as the tools <module>_get and <module>_update return it.
+   *
+   * @param ModuleContext        $context
+   * @param object               $object
+   * @param array<string, mixed> $values  Values of the exposed fields, by name
+   *
+   * @return array{id: string, label: string, fields: array<string, mixed>|\stdClass}
+   */
+  public function output(ModuleContext $context, object $object, array $values): array
+  {
+    return [
+      'id' => $this->identifier($context, $object),
+      'label' => $this->label($object),
+      // An empty PHP array is a JSON list: the fields are an object.
+      'fields' => [] !== $values ? $values : new \stdClass(),
+    ];
+  }
+
+  /**
+   * properties
+   *
+   * @param array<string, ExposedField> $fields
+   *
+   * @return array<string, array<string, mixed>> JSON Schema of the fields, by name
+   */
+  public static function properties(array $fields): array
+  {
+    return array_map(static fn (ExposedField $field): array => $field->getSchema(), $fields);
+  }
+}
