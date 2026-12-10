@@ -104,7 +104,8 @@ mcp:
   tools:
     list:
       title:                                    "Liste : %module%"
-      description:                              "Liste les %module%, page par page, avec leur identifiant et leur libellé. Une recherche porte sur l'identifiant et les champs texte. Utiliser %get% pour lire les champs de l'un d'eux."
+      description:                              "Liste les %module%, page par page, avec leur identifiant et leur libellé. Une recherche porte sur l'identifiant et les champs texte."
+      description_get:                          "Utiliser %get% pour lire les champs de l'un d'eux."
       page:                                     "Page à lire, à partir de 1."
       limit:                                    "Nombre de résultats par page."
       search:                                   "Texte recherché dans l'identifiant et les champs texte (facultatif)."

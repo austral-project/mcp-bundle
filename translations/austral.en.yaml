@@ -104,7 +104,8 @@ mcp:
   tools:
     list:
       title:                                    "List: %module%"
-      description:                              "Lists the %module%, page by page, with their id and their label. A search looks in the id and the text fields. Use %get% to read the fields of one of them."
+      description:                              "Lists the %module%, page by page, with their id and their label. A search looks in the id and the text fields."
+      description_get:                          "Use %get% to read the fields of one of them."
       page:                                     "Page to read, from 1."
       limit:                                    "Number of results by page."
       search:                                   "Text searched in the id and the text fields (optional)."

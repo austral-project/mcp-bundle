@@ -40,6 +40,7 @@ final class ListActionTest extends McpTestCase
     self::assertFalse($schema['additionalProperties']);
     self::assertSame(ListAction::MAX_LIMIT, $schema['properties']['limit']['maximum']);
     self::assertStringEndsWith('News of the site.', (string) $definition->description);
+    self::assertStringContainsString('Use news_get to read the fields of one of them.', (string) $definition->description);
     self::assertNotNull($definition->annotations);
     self::assertTrue($definition->annotations->readOnlyHint);
   }

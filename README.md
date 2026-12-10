@@ -280,6 +280,8 @@ claude mcp add --transport http my-site https://your-site/mcp --header "Authoriz
 
 With OAuth enabled, add `https://your-site/mcp` as a connector in Claude, ChatGPT or any client of MCP that supports OAuth: the client registers itself, the user logs in the admin and allows it (see [OAuth](#oauth)). A client that sends a header can use a personal token too.
 
+The tools depend on the modules exposed and on the rights of the user. Some clients (claude.ai) keep the list of the tools they received when the connector was connected: after a change of the modules exposed (`austral_mcp.modules`) or of the rights of the user, disconnect the connector and connect it again to get the new list.
+
 ### Access tokens
 
 ```bash
@@ -364,7 +366,7 @@ Each MCP module gives its own tools, one by action (no generic tool taking the m
 | `<module>_update` | Changes some `fields` of one entity by its `id`: only the fields sent are changed, the others keep their value. Returns the entity as `<module>_get` does. | `edit` (`ModuleAction::EDIT`) |
 | `<module>_<extra action>` | The extra action. | The one of `getRequiredAction()` |
 
-A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_ACCESS`) and is granted its right on the module (`Module::isGranted()`, the same roles and voters as the admin). The entities are read with the queries of the admin: the restrictions of the module apply.
+A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_ACCESS`) and is granted its right on the module (`Module::isGranted()`, the same roles and voters as the admin). The entities are read with the queries of the admin: the restrictions of the module apply. The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled and right `edit`).
 
 `<module>_update` submits the form of the admin module (built and saved by `FormPage` of admin-bundle): its constraints validate the values, the events of the form and of the admin are dispatched, the entity manager of the module saves the entity. When the values are not valid, nothing is saved and the AI receives the errors by field.
 

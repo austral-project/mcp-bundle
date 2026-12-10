@@ -34,7 +34,9 @@ use Mcp\Schema\ToolAnnotations;
  *
  * The tool <module>_list: the entities of the module, paginated, read with the queries of the admin (its
  * restrictions apply), with a simple search in the text fields exposed by the module. Each entity is given by its
- * id and its label, the tool <module>_get reads its fields. Needs the right "list" of the admin module. For a
+ * id and its label, the tool <module>_get reads its fields: the description of the tool points to it only when it
+ * is given to the user (action "get" enabled and right "edit" of the admin module). Needs the right "list" of the
+ * admin module. For a
  * translated module, the argument "language" chooses the language of the labels (an entity without a translation
  * in it is given in its default language, see EntityLanguage) and each entity gives the language of its label and
  * the languages of its translations; the search stays on the fields of the entity itself, not on its translations.
@@ -101,6 +103,12 @@ final class ListAction
       'search' => ['type' => 'string', 'maxLength' => self::SEARCH_MAX_LENGTH, 'description' => $this->translator->trans('mcp.tools.list.search')],
     ];
     $description = $this->translator->trans('mcp.tools.list.description', $parameters);
+    // The tool <module>_get only exists with the action "get" and the right "edit" (GetAction): no pointer to a tool
+    // the AI does not have
+    if ($context->getDefinition()->hasAction(McpModuleDefinition::ACTION_GET) && $context->getModule()->isGranted(ModuleAction::EDIT))
+    {
+      $description .= ' '.$this->translator->trans('mcp.tools.list.description_get', $parameters);
+    }
     if ($context->isTranslated())
     {
       $properties[EntityLanguage::ARGUMENT] = $this->language->argumentSchema('mcp.tools.list.language', $parameters);
