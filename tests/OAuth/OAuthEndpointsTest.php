@@ -140,7 +140,7 @@ final class OAuthEndpointsTest extends TestCase
       /**
        * {@inheritDoc}
        *
-       * @param string|\Stringable       $message
+       * @param string|\Stringable      $message
        * @param array<array-key, mixed> $context
        */
       public function log($level, $message, array $context = []): void
