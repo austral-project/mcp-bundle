@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Page of a created token: the back button to my account is in the place of the picto of the headband (`backUrl` / `backLabel` of `Austral:Headband`, design-bundle), no longer in its actions
+
 First version of `austral/mcp-bundle`: the MCP server of the site, the AI of the user reads and changes the content through the modules of the admin, with the same rights.
 
 ### Added

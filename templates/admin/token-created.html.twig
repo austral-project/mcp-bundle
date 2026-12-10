@@ -17,13 +17,7 @@
 
 {%- block content -%}
   {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
-  <twig:Austral:Headband title="{{ heading|trans }}" subTitle="{{ name }}">
-    <twig:block name="actions">
-      <twig:Austral:Button href="{{ account_url }}" entitled="{{ 'mcp.tokens.created.back'|trans({}, 'austral') }}" theme="ghost" size="sm">
-        <twig:block name="picto"><twig:Austral:Picto name="austral-picto/arrow-left"/></twig:block>
-      </twig:Austral:Button>
-    </twig:block>
-  </twig:Austral:Headband>
+  <twig:Austral:Headband title="{{ heading|trans }}" subTitle="{{ name }}" backUrl="{{ account_url }}" backLabel="{{ 'mcp.tokens.created.back'|trans({}, 'austral') }}"/>
 
   <div class="section-theme-secondary">
     <section class="austral-admin-card austral-mcp-token-created" aria-labelledby="austral-mcp-token-created-token">
