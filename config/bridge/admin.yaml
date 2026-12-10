@@ -1,0 +1,67 @@
+# Services of the bridge with admin-bundle, loaded only when AustralAdminBundle is enabled (AustralMcpExtension).
+services:
+
+  # Module mcp/tokens: every token, read only (src/Bridge/Admin/austral_admin.yaml)
+  Austral\McpBundle\Bridge\Admin\AccessTokenAdmin:
+    arguments:
+      $clock: '@?clock'
+    tags:
+      - { name: austral.admin }
+
+  # Module mcp/applications: every OAuth authorization, read only (disabled with OAuth)
+  Austral\McpBundle\Bridge\Admin\OAuthAuthorizationAdmin:
+    tags:
+      - { name: austral.admin }
+
+  # The blocks "MCP tokens" and "Connected applications" of "my account" (AdminEvents::PAGE_RENDER)
+  Austral\McpBundle\Bridge\Admin\Listener\AccountPageListener:
+    arguments:
+      $tokenStorage: '@security.token_storage'
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $authorizations: '@Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $clock: '@?clock'
+    tags:
+      - { name: kernel.event_listener, event: 'austral.admin.page.render', method: onPageRender }
+
+  # Creation and revocation of the tokens of the user (public: the controller resolver reads it from the container)
+  Austral\McpBundle\Bridge\Admin\Controller\AccountTokenController:
+    public: true
+    arguments:
+      $router: '@router'
+      $twig: '@twig'
+      $tokenStorage: '@security.token_storage'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $issuer: '@Austral\McpBundle\Security\AccessTokenIssuer'
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+    tags:
+      - { name: controller.service_arguments }
+
+  # Revocation of the OAuth authorizations of the user (public: the controller resolver reads it from the container)
+  Austral\McpBundle\Bridge\Admin\Controller\AccountApplicationController:
+    public: true
+    arguments:
+      $router: '@router'
+      $twig: '@twig'
+      $tokenStorage: '@security.token_storage'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $authorizations: '@Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager'
+      $tokens: '@Austral\McpBundle\OAuth\TokenService'
+    tags:
+      - { name: controller.service_arguments }
+
+  # The consent to an OAuth client, under the path of the admin (public: the controller resolver reads it)
+  Austral\McpBundle\Bridge\Admin\Controller\OAuthAuthorizeController:
+    public: true
+    arguments:
+      $router: '@router'
+      $twig: '@twig'
+      $tokenStorage: '@security.token_storage'
+      $trustResolver: '@security.authentication.trust_resolver'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $authorizations: '@Austral\McpBundle\OAuth\AuthorizationService'
+      $tokens: '@Austral\McpBundle\OAuth\TokenService'
+    tags:
+      - { name: controller.service_arguments }

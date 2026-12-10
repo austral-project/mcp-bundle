@@ -28,6 +28,7 @@ use Mcp\Schema\Request\ListToolsRequest;
 use Mcp\Schema\Result\ListToolsResult;
 use Mcp\Server\Session\EphemeralSession;
 use Psr\Log\AbstractLogger;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -145,6 +146,7 @@ final class ListToolsRequestHandlerTest extends McpTestCase
       $this->service(ModuleToolFactory::class),
       $tools,
       $this->service(AuthorizationCheckerInterface::class),
+      $this->service(RequestStack::class),
     );
   }
 

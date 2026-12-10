@@ -1,6 +1,98 @@
+# Routes of mcp-bundle, imported by config/routes/austral_mcp.yaml of the application (recipe). The routes of OAuth
+# answer 404 while austral_mcp.oauth.enabled is false. %austral_mcp.path% is the path of the MCP server (/mcp by
+# default, option austral_mcp.path). %austral_mcp.host% is the host of the MCP server, of the endpoints of OAuth and
+# of the documents of discovery (option austral_mcp.host, "" for every host); the pages of the admin (my account,
+# consent) follow the host of the admin (%austral_admin.host%, option austral_admin.host, "" for every host).
+
 # Endpoint of the MCP server (Streamable HTTP): every method goes to the transport, which answers the ones it does
-# not serve. Imported by config/routes/austral_mcp.yaml of the application (recipe).
+# not serve.
 austral_mcp:
-  path: /mcp
+  path: '%austral_mcp.path%'
+  host: '%austral_mcp.host%'
   controller: Austral\McpBundle\Controller\McpController
   methods: [GET, POST, DELETE, OPTIONS]
+
+# The personal access tokens of the user of the session in "my account" of the admin (Bridge/Admin): behind the
+# firewall of the admin (its path), with the AdminHttpEvent of admin-bundle (the layout of the admin). POST and the
+# CSRF token of the admin only.
+austral_mcp_admin_token_create:
+  path: '%austral_admin.path%/me/mcp-tokens'
+  host: '%austral_admin.host%'
+  controller: Austral\McpBundle\Bridge\Admin\Controller\AccountTokenController::create
+  methods: [POST]
+  defaults:
+    _austral_admin: true
+    _austral_http_event: Austral\AdminBundle\Event\AdminHttpEvent
+
+austral_mcp_admin_token_revoke:
+  path: '%austral_admin.path%/me/mcp-tokens/{id}/revoke'
+  host: '%austral_admin.host%'
+  controller: Austral\McpBundle\Bridge\Admin\Controller\AccountTokenController::revoke
+  methods: [POST]
+  requirements:
+    id: '[^/]+'
+  defaults:
+    _austral_admin: true
+    _austral_http_event: Austral\AdminBundle\Event\AdminHttpEvent
+
+# Authorization server (OAuth 2.1) of the MCP server: the discovery documents, at the root of the host (RFC 9728,
+# RFC 8414), and the public endpoints (no firewall: "security: false" in security.yaml, see the recipe).
+austral_mcp_oauth_protected_resource:
+  path: '/.well-known/oauth-protected-resource%austral_mcp.path%'
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\MetadataController::protectedResource
+  methods: [GET]
+
+austral_mcp_oauth_protected_resource_root:
+  path: /.well-known/oauth-protected-resource
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\MetadataController::protectedResource
+  methods: [GET]
+
+austral_mcp_oauth_authorization_server:
+  path: /.well-known/oauth-authorization-server
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\MetadataController::authorizationServer
+  methods: [GET]
+
+austral_mcp_oauth_register:
+  path: '%austral_mcp.path%/oauth/register'
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\RegistrationController
+  methods: [POST]
+
+austral_mcp_oauth_token:
+  path: '%austral_mcp.path%/oauth/token'
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\TokenController::token
+  methods: [POST]
+
+austral_mcp_oauth_revoke:
+  path: '%austral_mcp.path%/oauth/revoke'
+  host: '%austral_mcp.host%'
+  controller: Austral\McpBundle\Controller\OAuth\TokenController::revoke
+  methods: [POST]
+
+# The consent of the user (authorization endpoint): behind the firewall of the admin (its login, ROLE_ADMIN_ACCESS),
+# with the AdminHttpEvent of admin-bundle (the layout of the admin).
+austral_mcp_oauth_authorize:
+  path: '%austral_admin.path%/mcp/authorize'
+  host: '%austral_admin.host%'
+  controller: Austral\McpBundle\Bridge\Admin\Controller\OAuthAuthorizeController::authorize
+  methods: [GET, POST]
+  defaults:
+    _austral_admin: true
+    _austral_http_event: Austral\AdminBundle\Event\AdminHttpEvent
+
+# The OAuth authorizations of the user of the session in "my account" of the admin: revocation (POST, CSRF token of
+# the admin).
+austral_mcp_admin_application_revoke:
+  path: '%austral_admin.path%/me/mcp-applications/{id}/revoke'
+  host: '%austral_admin.host%'
+  controller: Austral\McpBundle\Bridge\Admin\Controller\AccountApplicationController::revoke
+  methods: [POST]
+  requirements:
+    id: '[^/]+'
+  defaults:
+    _austral_admin: true
+    _austral_http_event: Austral\AdminBundle\Event\AdminHttpEvent

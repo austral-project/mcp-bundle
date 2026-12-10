@@ -1,0 +1,144 @@
+# Services of the authorization server of the MCP server (OAuth 2.1) and of the authentication of the MCP server,
+# always loaded by AustralMcpExtension: they answer 404 (or refuse the OAuth tokens) when austral_mcp.oauth.enabled
+# is false, or when framework.trusted_hosts is not configured (except on localhost, 127.0.0.1 and ::1). The entity managers of OAuth are lazy: the entities are needed only when OAuth is used.
+services:
+
+##### URLs, metadata and challenge (WWW-Authenticate) of the MCP server and of the authorization server
+  Austral\McpBundle\OAuth\OAuthEndpoints:
+    arguments:
+      $urlGenerator: '@router'
+      $enabled: '%austral_mcp.oauth.enabled%'
+      $logger: '@?logger'
+
+  Austral\McpBundle\OAuth\OAuthTokenGenerator: ~
+
+  Austral\McpBundle\OAuth\RedirectUriPolicy:
+    arguments:
+      $allowedHosts: '%austral_mcp.oauth.allowed_redirect_hosts%'
+
+##### Entities (lazy)
+  Austral\McpBundle\EntityManager\McpOAuthClientEntityManager:
+    lazy: true
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.mcp_oauth_client.class%'
+
+  Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager:
+    lazy: true
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.mcp_oauth_authorization.class%'
+
+  Austral\McpBundle\EntityManager\McpOAuthCodeEntityManager:
+    lazy: true
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.mcp_oauth_code.class%'
+
+  Austral\McpBundle\EntityManager\McpOAuthTokenEntityManager:
+    lazy: true
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.mcp_oauth_token.class%'
+
+##### Authorization server
+  Austral\McpBundle\OAuth\ClientRegistrar:
+    arguments:
+      $clients: '@Austral\McpBundle\EntityManager\McpOAuthClientEntityManager'
+      $redirectUris: '@Austral\McpBundle\OAuth\RedirectUriPolicy'
+      $generator: '@Austral\McpBundle\OAuth\OAuthTokenGenerator'
+      $clock: '@?clock'
+
+  Austral\McpBundle\OAuth\AuthorizationService:
+    arguments:
+      $clients: '@Austral\McpBundle\EntityManager\McpOAuthClientEntityManager'
+      $redirectUris: '@Austral\McpBundle\OAuth\RedirectUriPolicy'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+
+  Austral\McpBundle\OAuth\TokenService:
+    arguments:
+      $clients: '@Austral\McpBundle\EntityManager\McpOAuthClientEntityManager'
+      $authorizations: '@Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager'
+      $codes: '@Austral\McpBundle\EntityManager\McpOAuthCodeEntityManager'
+      $tokens: '@Austral\McpBundle\EntityManager\McpOAuthTokenEntityManager'
+      $generator: '@Austral\McpBundle\OAuth\OAuthTokenGenerator'
+      $accessTokenLifetime: '%austral_mcp.oauth.access_token_lifetime%'
+      $refreshTokenLifetime: '%austral_mcp.oauth.refresh_token_lifetime%'
+      $codeLifetime: '%austral_mcp.oauth.code_lifetime%'
+      $clock: '@?clock'
+
+  Austral\McpBundle\OAuth\OAuthPurger:
+    arguments:
+      $clients: '@Austral\McpBundle\EntityManager\McpOAuthClientEntityManager'
+      $authorizations: '@Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager'
+      $codes: '@Austral\McpBundle\EntityManager\McpOAuthCodeEntityManager'
+      $tokens: '@Austral\McpBundle\EntityManager\McpOAuthTokenEntityManager'
+      $unusedClientDays: '%austral_mcp.oauth.purge.unused_client_days%'
+      $clock: '@?clock'
+
+  Austral\McpBundle\Command\OAuthPurgeCommand:
+    arguments:
+      $purger: '@Austral\McpBundle\OAuth\OAuthPurger'
+    tags:
+      - { name: console.command, command: 'austral:mcp:oauth:purge' }
+
+##### Public endpoints (the controller resolver reads them from the container): metadata, registration, token, revocation
+  Austral\McpBundle\Controller\OAuth\MetadataController:
+    public: true
+    arguments:
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+    tags:
+      - { name: controller.service_arguments }
+
+  Austral\McpBundle\Controller\OAuth\RegistrationController:
+    public: true
+    arguments:
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $registrar: '@Austral\McpBundle\OAuth\ClientRegistrar'
+      $limiter: '@limiter.austral_mcp_oauth_registration'
+    tags:
+      - { name: controller.service_arguments }
+
+  Austral\McpBundle\Controller\OAuth\TokenController:
+    public: true
+    arguments:
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $tokens: '@Austral\McpBundle\OAuth\TokenService'
+    tags:
+      - { name: controller.service_arguments }
+
+##### Authentication of the MCP server (firewall of security.yaml of the application, see the recipe)
+  Austral\McpBundle\Security\OAuthAccessTokenHandler:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpOAuthTokenEntityManager'
+      $authorizations: '@Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager'
+      $generator: '@Austral\McpBundle\OAuth\OAuthTokenGenerator'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $requestStack: '@request_stack'
+      $clock: '@?clock'
+
+  # token_handler of the authenticator access_token: personal tokens and OAuth access tokens
+  Austral\McpBundle\Security\CompositeAccessTokenHandler:
+    arguments:
+      $personal: '@Austral\McpBundle\Security\AccessTokenHandler'
+      $oauth: '@Austral\McpBundle\Security\OAuthAccessTokenHandler'
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $requestStack: '@request_stack'
+
+  austral.mcp.token_handler:
+    alias: Austral\McpBundle\Security\CompositeAccessTokenHandler
+    public: true
+
+  # entry_point of the firewall and failure_handler of the authenticator access_token: 401 with the challenge
+  Austral\McpBundle\Security\McpAuthenticationEntryPoint:
+    arguments:
+      $endpoints: '@Austral\McpBundle\OAuth\OAuthEndpoints'
+      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+
+  austral.mcp.authentication_entry_point:
+    alias: Austral\McpBundle\Security\McpAuthenticationEntryPoint
+    public: true

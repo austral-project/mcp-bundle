@@ -31,10 +31,10 @@ final class ConfigurationTest extends TestCase
 {
   public function testNoModuleIsExposedByDefault(): void
   {
-    self::assertSame([
-      'modules' => [],
-      'entities' => ['access_token' => 'App\Entity\Austral\McpBundle\McpAccessToken'],
-    ], self::process([]));
+    $config = self::process([]);
+
+    self::assertSame([], $config['modules']);
+    self::assertSame('App\Entity\Austral\McpBundle\McpAccessToken', $config['entities']['access_token']);
   }
 
   public function testAModuleIsNormalized(): void

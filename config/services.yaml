@@ -67,6 +67,7 @@ services:
       $moduleTools: '@Austral\McpBundle\Module\ModuleToolFactory'
       $tools: !tagged_iterator austral.mcp.tool
       $authorizationChecker: '@security.authorization_checker'
+      $requestStack: '@request_stack'
     tags:
       - { name: kernel.reset, method: reset }
 
@@ -118,7 +119,8 @@ services:
       $streamFactory: '@austral.mcp.psr17_factory'
       $tokenStorage: '@security.token_storage'
       $trustResolver: '@security.authentication.trust_resolver'
-      $translator: '@Austral\McpBundle\Translation\McpTranslator'
+      $tools: '@Austral\McpBundle\Tool\ToolRegistry'
+      $responses: '@Austral\McpBundle\Security\McpAuthenticationEntryPoint'
       $logger: '@?logger'
     tags:
       - { name: controller.service_arguments }
@@ -132,7 +134,15 @@ services:
 
   Austral\McpBundle\Security\AccessTokenGenerator: ~
 
-  # token_handler of the authenticator access_token in security.yaml of the application
+  # Creation and revocation of the tokens: the command austral:mcp:token:create and "my account" in the admin
+  Austral\McpBundle\Security\AccessTokenIssuer:
+    arguments:
+      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
+      $generator: '@Austral\McpBundle\Security\AccessTokenGenerator'
+      $clock: '@?clock'
+
+  # The personal tokens of the token_handler of the authenticator access_token (CompositeAccessTokenHandler,
+  # config/oauth.yaml); austral.mcp.access_token_handler accepts the personal tokens only
   Austral\McpBundle\Security\AccessTokenHandler:
     arguments:
       $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
@@ -145,10 +155,8 @@ services:
 
   Austral\McpBundle\Command\TokenCreateCommand:
     arguments:
-      $tokens: '@Austral\McpBundle\EntityManager\McpAccessTokenEntityManager'
       $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'
-      $generator: '@Austral\McpBundle\Security\AccessTokenGenerator'
-      $clock: '@?clock'
+      $issuer: '@Austral\McpBundle\Security\AccessTokenIssuer'
     tags:
       - { name: console.command, command: 'austral:mcp:token:create' }
 

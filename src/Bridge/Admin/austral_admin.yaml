@@ -1,0 +1,43 @@
+# Module of mcp-bundle in admin-bundle, added before the configuration of the application
+# (AustralMcpExtension::prepend()). The application changes or disables it in config/packages/austral_admin.yaml:
+#
+#   austral_admin:
+#     modules:
+#       mcp:
+#         children:
+#           tokens: { enabled: false }
+#
+# The personal access tokens of every user, read only: no creation, no change, no deletion (each user creates and
+# revokes his own tokens in "my account"); never the token nor its hash. Roles: ROLE_MCP (container) and
+# ROLE_MCP_TOKENS (list), that only a root user has until a root user gives them to a group.
+#
+# The OAuth authorizations of every user ("connected applications"), read only, the same way (each user revokes his
+# own in "my account"); never a code nor a token. Role ROLE_MCP_APPLICATIONS (list). Disabled with OAuth
+# (austral_mcp.oauth.enabled: false, see AustralMcpExtension::prepend()).
+austral_admin:
+  modules:
+    mcp:
+      name:                       MCP
+      picto:                      austral-picto/plug
+      route:                      mcp
+      navigation:
+        position:                 2100
+      children:
+        tokens:
+          name:                   MCP tokens
+          picto:                  austral-picto/plug
+          pictoTile:              lock
+          route:                  tokens
+          class:                  Austral\McpBundle\Bridge\Admin\AccessTokenAdmin
+          entity_manager:         Austral\McpBundle\EntityManager\McpAccessTokenEntityManager
+          translate:              male_c
+          disabledActions:        [ create, edit, duplicate, delete, toggle, sort, truncate, export ]
+        applications:
+          name:                   Connected applications
+          picto:                  austral-picto/plug
+          pictoTile:              lock
+          route:                  applications
+          class:                  Austral\McpBundle\Bridge\Admin\OAuthAuthorizationAdmin
+          entity_manager:         Austral\McpBundle\EntityManager\McpOAuthAuthorizationEntityManager
+          translate:              female_c
+          disabledActions:        [ create, edit, duplicate, delete, toggle, sort, truncate, export ]

@@ -13,7 +13,7 @@ The MCP (Model Context Protocol) server of the site: the AI of the user (Claude,
 ## Requirements
 
 - PHP 8.4 or higher
-- Symfony 7.4, with SecurityBundle
+- Symfony 7.4, with SecurityBundle and the RateLimiter component (`symfony/rate-limiter`, installed with the bundle)
 - Doctrine ORM 3
 - `austral/admin-bundle` 4.0 or higher, with the public methods `FormPage::createForm()` and `FormPage::save()`
 - `austral/form-bundle` 4.0 or higher, with the field option `mcp_description`
@@ -42,7 +42,7 @@ return [
 ];
 ```
 
-The Flex recipe adds `config/packages/austral_mcp.yaml`, the route `config/routes/austral_mcp.yaml` (endpoint `/mcp`) and the entity `App\Entity\Austral\McpBundle\McpAccessToken` (table `austral_mcp_access_token`). Without Flex, create the entity from the skeleton `src/Skeleton/Entity/McpAccessToken.php` and import the route:
+The Flex recipe adds `config/packages/austral_mcp.yaml`, the route `config/routes/austral_mcp.yaml` (endpoint `/mcp` by default, see [Path of the MCP server](#path-of-the-mcp-server), the authorization server of OAuth and the routes of "my account" of the admin) and the entities of `App\Entity\Austral\McpBundle`: `McpAccessToken` (table `austral_mcp_access_token`), `McpOAuthClient`, `McpOAuthAuthorization`, `McpOAuthCode` and `McpOAuthToken` (tables `austral_mcp_oauth_*`). Without Flex, create the entities from the skeletons of `src/Skeleton/Entity/` and import the route:
 
 ```yaml
 # config/routes/austral_mcp.yaml
@@ -50,14 +50,14 @@ austral_mcp:
   resource: '@AustralMcpBundle/config/routes.yaml'
 ```
 
-Create the table of the access tokens:
+Create the tables of the access tokens and of OAuth:
 
 ```bash
 php bin/console doctrine:migrations:diff
 php bin/console doctrine:migrations:migrate
 ```
 
-Protect the endpoint (see [Firewall](#firewall)), expose the modules (see [Configuration](#configuration)), then create a token for a user:
+Restrict the hosts of the site and protect the endpoint (see [Firewall](#firewall), required), expose the modules (see [Configuration](#configuration)), then let each user connect his AI with OAuth (see [OAuth](#oauth)), create his tokens in "my account" of the admin (see [Access tokens in the admin](#access-tokens-in-the-admin)), or create a token for a user:
 
 ```bash
 php bin/console austral:mcp:token:create you@example.com --name="Claude"
@@ -70,6 +70,8 @@ Nothing is exposed until it is declared. Each MCP module is based on a module of
 ```yaml
 # config/packages/austral_mcp.yaml
 austral_mcp:
+  path: /mcp                               # the default: path of the MCP server, also %austral_mcp.path%
+  host: ~                                  # the default: every host; mcp.example.com, also %austral_mcp.host% (see MCP on a subdomain)
   modules:
     news:                                  # free name, prefix of the tools: news_list, news_get, news_update
       admin_module: news                   # required: path of the module of the admin (e.g. news or security/users)
@@ -88,14 +90,79 @@ austral_mcp:
       admin_module: news
       actions:
         update: false
-  entities:
-    access_token: App\Entity\Austral\McpBundle\McpAccessToken   # the default
+  oauth:                                   # authorization server for the connectors of the AI (see OAuth)
+    enabled: true                          # false by default: the personal access tokens only
+    access_token_lifetime: 3600            # seconds (5 minutes to 1 day)
+    refresh_token_lifetime: 2592000        # seconds, from the last refresh (1 hour to 90 days)
+    code_lifetime: 60                      # seconds (10 to 600)
+    allowed_redirect_hosts: [ claude.ai, chatgpt.com, localhost, 127.0.0.1 ]   # the default; your list replaces it
+    purge:
+      unused_client_days: 30               # clients without authorization deleted by austral:mcp:oauth:purge (1 to 365)
+  entities:                                # the defaults
+    access_token: App\Entity\Austral\McpBundle\McpAccessToken
+    oauth_client: App\Entity\Austral\McpBundle\McpOAuthClient
+    oauth_authorization: App\Entity\Austral\McpBundle\McpOAuthAuthorization
+    oauth_code: App\Entity\Austral\McpBundle\McpOAuthCode
+    oauth_token: App\Entity\Austral\McpBundle\McpOAuthToken
 ```
 
 - **Name of a module**: letters, digits, `_` and `-`. It is the prefix of its tools (`<module>_<action>`); a tool name is 128 characters at most and two modules cannot give the same tool name.
 - **`admin_module`**: the path of the module of the admin, never its keyname. It is checked when the container is compiled: an unknown module fails with `The MCP module "news" references the admin module "...", which does not exist.` The module must be a module of entities (an Admin class and an entity manager); a module with variants is refused.
 - **`description`** and **`fields.descriptions`**: given to the AI as they are, or translated when they are translation keys (domain `austral`).
 - **`fields.exclude`**: names of the fields of the form of the admin module.
+
+### Path of the MCP server
+
+The MCP server answers on `/mcp` by default. `path` changes it, for every URL of the bundle: the endpoint of the server, the endpoints of OAuth (`<path>/oauth/register`, `<path>/oauth/token`, `<path>/oauth/revoke`), the protected resource metadata (`/.well-known/oauth-protected-resource<path>`), the resource and audience of the OAuth tokens, and the URL and the command shown in "my account". It is also the parameter `%austral_mcp.path%`, used by the routes of the bundle and by the firewalls of `security.yaml` (see [Firewall](#firewall)), as `%austral_admin.path%` for the admin. It is not editable in the admin.
+
+```yaml
+austral_mcp:
+  path: /ai/mcp                            # https://your-site/ai/mcp
+```
+
+- The path starts with `/`, does not end with `/` and contains only letters, digits, `/`, `_` and `-` (no empty segment): `/ai/mcp` is valid, `mcp`, `/mcp/`, `/mcp.json` or `/mcp/{id}` are refused when the container is compiled.
+- It stays outside of the admin when both can answer on the same host: a path equal to `austral_admin.path`, starting with it (the firewall of the admin matches every URL starting with its path, e.g. `/austral-admin-mcp`) or a parent of it is refused (`The path of the MCP server "austral_mcp.path" (...) must be outside of the path of the admin "austral_admin.path" (...)`). On two different hosts, the paths are free (see [MCP on a subdomain](#mcp-on-a-subdomain)).
+- Changing it changes the URL of the server and the audience of the OAuth tokens: the AI connected with the former URL must be connected again with the new one (its OAuth tokens are refused, a personal access token works on the new URL).
+
+### MCP on a subdomain
+
+The MCP server can have its own host, e.g. `https://mcp.example.com/mcp`, apart from the website and from the admin. Without `host` (the default), nothing changes: the server answers on every host of `framework.trusted_hosts`. With `host`, the endpoint of the server, the endpoints of OAuth (`<path>/oauth/*`) and the documents of discovery (`/.well-known/oauth-protected-resource<path>`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`) only answer on this host (404 on another one) and their URLs are generated on it. It is also the parameter `%austral_mcp.host%` (`""` without host, which means every host), as `%austral_admin.host%` for the admin.
+
+```yaml
+# config/packages/austral_mcp.yaml
+austral_mcp:
+  host: mcp.example.com                    # https://mcp.example.com/mcp
+
+# config/packages/framework.yaml: every host of the site, the host of the MCP server included
+framework:
+  trusted_hosts: ['^www\.example\.com$', '^mcp\.example\.com$', '^admin\.example\.com$']
+```
+
+Add the host to the two firewalls of the MCP server and to its access rule (see [Firewall](#firewall)):
+
+```yaml
+security:
+  firewalls:
+    austral_mcp_oauth:
+      pattern: ^(%austral_mcp.path%/oauth/|/\.well-known/oauth-)
+      host: '%austral_mcp.host%'
+      security: false
+    austral_mcp:
+      pattern: ^%austral_mcp.path%$
+      host: '%austral_mcp.host%'
+      # ... as in Firewall
+  access_control:
+    - { path: '^%austral_mcp.path%$', host: '%austral_mcp.host%', roles: IS_AUTHENTICATED_FULLY }
+```
+
+- **A host name only**: letters, digits and `-` in labels separated by dots, without scheme, port, path, placeholder or final dot (`mcp.example.com`), the same rule as `austral_admin.host`; it is lower-cased, and anything else is refused when the container is compiled (`The host of the MCP server must be a host name without scheme, port, path or placeholder (mcp.example.com), or null`). The routes answer on this exact host; the `host` of a firewall is a regular expression, `framework.trusted_hosts` keeps the other hosts out.
+- **The pages of the admin stay in the admin**: the MCP tokens and the connected applications of "my account" and the consent of OAuth (`<admin path>/mcp/authorize`) follow the host of the admin (`austral_admin.host`, route host `%austral_admin.host%`), whatever `austral_mcp.host`.
+- **OAuth on two hosts**: the issuer and the resource are on the host of the MCP server (`https://mcp.example.com`, `https://mcp.example.com/mcp`), so are the protected resource metadata, the metadata of the authorization server and the endpoints of registration, token and revocation; the `authorization_endpoint` of the metadata is on the host of the admin when it has one (`https://admin.example.com/mcp/authorize`). The user logs in the admin on its host and comes back to the consent; the redirection to the client carries the issuer of the MCP server (`iss=https://mcp.example.com`, RFC 9207). Both hosts must be in `framework.trusted_hosts` and served over HTTPS.
+- **Required with OAuth when the admin has its own host**: with `austral_admin.host` and `austral_mcp.oauth.enabled: true`, `austral_mcp.host` must be defined (the consent is on the host of the admin and must know the host of the MCP server), otherwise the container is not compiled (`The admin has its own host "austral_admin.host" (...) and OAuth is enabled ("austral_mcp.oauth.enabled"): define the host of the MCP server "austral_mcp.host"`). Without OAuth, the admin can have a host and the MCP server none (personal access tokens only).
+- **Paths**: on two different hosts, the path of the MCP server is free, even inside the path of the admin. On the same host, or when one of them answers on every host, it stays outside of the admin (see [Path of the MCP server](#path-of-the-mcp-server)); an admin at the root of its host (`austral_admin.path: /`) needs a host for the MCP server (refused otherwise: every path of that host belongs to the admin).
+- **"My account"** shows the URL on the host of the MCP server (`https://mcp.example.com/mcp`), and the command of Claude Code names the server after it (`mcp-example-com`).
+- **No session to share**: the MCP server is stateless (bearer tokens), it needs neither `framework.session.cookie_domain` nor a shared firewall context.
+- Changing the host changes the URL of the server and the audience of the OAuth tokens: the AI connected with the former URL must be connected again (its OAuth tokens are refused, a personal access token works on the new URL).
 
 ### Descriptions of the fields
 
@@ -155,47 +222,63 @@ services:
     tags: [ austral.mcp.tool ]
 ```
 
-The tool is listed and run only for a user granted `getRequiredRole()` (a role or an attribute of a voter). Its name (letters, digits, `_`, `-`) must not be the name of another tool. Throw `Austral\McpBundle\Exception\McpToolException` (a translation key of the domain `austral` and its parameters) to send an error to the AI; any other exception is sent as an internal error, without its details.
+The tool is listed and run only for a user granted `getRequiredRole()` (a role or an attribute of a voter). A tool that only reads implements `Austral\McpBundle\Tool\McpReadOnlyToolInterface` instead (nothing more to implement): an OAuth token with the scope `mcp:read` only can use it; the other tools need `mcp:write` (see [Scopes](#scopes)). Its name (letters, digits, `_`, `-`) must not be the name of another tool. Throw `Austral\McpBundle\Exception\McpToolException` (a translation key of the domain `austral` and its parameters) to send an error to the AI; any other exception is sent as an internal error, without its details.
 
 ### Firewall
 
-The bundle does not configure the security of the application. Add this firewall to `config/packages/security.yaml`, before the other firewalls, and this rule at the top of `access_control` (the first rule that matches wins):
+The bundle does not configure the security of the application. Add these firewalls to `config/packages/security.yaml`, before the other firewalls, and this rule at the top of `access_control` (the first rule that matches wins):
 
 ```yaml
 security:
   firewalls:
+    # The authorization server of OAuth: public endpoints (discovery, registration, token, revocation)
+    austral_mcp_oauth:
+      pattern: ^(%austral_mcp.path%/oauth/|/\.well-known/oauth-)
+      security: false
     austral_mcp:
-      pattern: ^/mcp$
+      pattern: ^%austral_mcp.path%$
       stateless: true
       provider: austral_security_user
       user_checker: austral.security.user_checker
+      entry_point: austral.mcp.authentication_entry_point
       access_token:
-        token_handler: austral.mcp.access_token_handler
+        token_handler: austral.mcp.token_handler
+        failure_handler: austral.mcp.authentication_entry_point
     # ... the other firewalls
 
   access_control:
-    - { path: ^/mcp$, roles: IS_AUTHENTICATED_FULLY }
+    - { path: '^%austral_mcp.path%$', roles: IS_AUTHENTICATED_FULLY }
     # ... the other rules
 ```
 
-The MCP server does not check the host of the request: restrict the hosts of the site in `config/packages/framework.yaml`, without which Symfony accepts any host:
+`%austral_mcp.path%` is the path of the MCP server (`/mcp` by default, see [Path of the MCP server](#path-of-the-mcp-server)): the firewalls follow it when it changes. With a host of the MCP server, add `host: '%austral_mcp.host%'` to the two firewalls and to the rule (see [MCP on a subdomain](#mcp-on-a-subdomain)). The firewalls written before this parameter (`^/(mcp/oauth/|\.well-known/oauth-)`, `^/mcp$`) still work with the default path.
+
+- `austral.mcp.token_handler` accepts the personal access tokens and, when OAuth is enabled, the OAuth access tokens issued for this MCP server (`austral.mcp.access_token_handler` accepts the personal tokens only).
+- `austral.mcp.authentication_entry_point` answers 401 with the challenge of MCP: `WWW-Authenticate: Bearer resource_metadata="https://your-site/.well-known/oauth-protected-resource/mcp", scope="mcp:read mcp:write"` (`/.well-known/oauth-protected-resource<path>` with another path) (and `error="invalid_token"` for a token refused), which starts the sign-in of the clients. Without OAuth, the challenge is `Bearer`.
+- The page of the consent of OAuth is a page of the admin (`<admin path>/mcp/authorize`): the firewall and the access rules of the admin protect it, nothing to add.
+
+**Required**: restrict the hosts of the site in `config/packages/framework.yaml`. The MCP server and its authorization server compute their URLs (issuer, resource, endpoints) from the host of the request; without this option Symfony accepts any host:
 
 ```yaml
 framework:
   trusted_hosts: ['^www\.example\.com$', '^example\.com$']
 ```
 
+Without `framework.trusted_hosts`, **OAuth is not available**: its endpoints and discovery documents answer 404, the OAuth access tokens are refused, and a warning is logged once ("framework.trusted_hosts is not configured"). Only `localhost`, `127.0.0.1` and `::1` are accepted without it, for the development. The personal access tokens are not concerned.
+
+OAuth is served over HTTPS only (or on a loopback host, for the development): behind a proxy that terminates HTTPS, set `framework.trusted_proxies` so that the requests are seen as secure. List **only the real proxies** in `framework.trusted_proxies` (their addresses, never `0.0.0.0/0` nor `REMOTE_ADDR` for any client): Symfony takes the client IP (used by the rate limiter of the registrations), the host and the scheme from the `X-Forwarded-*` headers of the proxies listed, so a client seen as a proxy can choose them.
+
 ## Usage
 
 ### Connect an AI
 
-The endpoint is `https://your-site/mcp` (Streamable HTTP transport), authenticated by a personal access token sent in the header `Authorization: Bearer <token>`. Any MCP client that can send this header can connect, e.g. Claude Code:
+The endpoint is `https://your-site/mcp` (Streamable HTTP transport; `https://your-site<path>` with another [path](#path-of-the-mcp-server)), authenticated by a personal access token sent in the header `Authorization: Bearer <token>`. Any MCP client that can send this header can connect, e.g. Claude Code:
 
 ```bash
 claude mcp add --transport http my-site https://your-site/mcp --header "Authorization: Bearer <token>"
 ```
 
-For another client (Claude, ChatGPT...), give the URL and the header in the settings of its connector. The clients that only offer OAuth cannot connect for now (see [Limitations](#limitations)).
+With OAuth enabled, add `https://your-site/mcp` as a connector in Claude, ChatGPT or any client of MCP that supports OAuth: the client registers itself, the user logs in the admin and allows it (see [OAuth](#oauth)). A client that sends a header can use a personal token too.
 
 ### Access tokens
 
@@ -210,6 +293,65 @@ php bin/console austral:mcp:token:revoke <id>        # id given by austral:mcp:t
 - `austral:mcp:token:revoke <id>`: the token is refused from the next request.
 
 An expired, revoked or unknown token is refused. The date of the last use is saved at most once a minute.
+
+### Access tokens in the admin
+
+Each user of the admin manages his own tokens in **My account** (`/me` of admin-bundle), in the block **MCP tokens** (added by `Bridge\Admin\Listener\AccountPageListener` with `AdminEvents::PAGE_RENDER`: security-bundle and admin-bundle are not changed):
+
+- the list of his tokens: name, beginning of the token, creation, expiration, last use, state (active, expired, revoked);
+- **Create a token**: a name (1 to 100 characters) and a duration in days (90 by default, 365 at most, the same rules as `austral:mcp:token:create`). The token is shown **once**, in the response of the form itself, with the URL of the MCP server and the command of Claude Code to copy; it is never stored, nor kept in the session or in a flash message, and the page is sent with `Cache-Control: no-store`;
+- **Revoke**: the token is refused from the next request and stays in the list as revoked. A user revokes his own tokens only.
+
+The forms are sent with `POST` and the CSRF token of the admin to the routes `austral_mcp_admin_token_create` (`<admin path>/me/mcp-tokens`) and `austral_mcp_admin_token_revoke` (`<admin path>/me/mcp-tokens/{id}/revoke`) of `config/routes.yaml`, behind the firewall of the admin.
+
+The module **MCP > MCP tokens** (`mcp/tokens`, role `ROLE_MCP_TOKENS`) lists the tokens of every user, **read only**: no creation, no change, no revocation, never the token nor its hash. Its role is not given to any group by default: only a root user sees it, until a root user gives the role to a group. The application changes or disables it as any module:
+
+```yaml
+# config/packages/austral_admin.yaml
+austral_admin:
+  modules:
+    mcp:
+      children:
+        tokens: { enabled: false }
+```
+
+The templates `@AustralMcp/admin/account.html.twig` (the block of "my account") and `@AustralMcp/admin/token-created.html.twig` (the token created) are overridden in `templates/bundles/AustralMcpBundle/admin/`.
+
+### OAuth
+
+With `austral_mcp.oauth.enabled: true`, the bundle is the authorization server of its MCP server (OAuth 2.1, as the authorization of MCP 2026-07-28 asks): the user connects his AI with his account of the admin, without token to copy.
+
+The paths below are those of the default [path](#path-of-the-mcp-server) `/mcp`: with another path, `/mcp` is replaced by it (e.g. `/ai/mcp/oauth/token`, `/.well-known/oauth-protected-resource/ai/mcp`).
+
+| Endpoint | Route | What it does |
+|---|---|---|
+| `GET /.well-known/oauth-protected-resource/mcp` (and `/.well-known/oauth-protected-resource`) | `austral_mcp_oauth_protected_resource` | Protected resource metadata (RFC 9728): `resource` (the URL of the MCP server), `authorization_servers`, `scopes_supported` |
+| `GET /.well-known/oauth-authorization-server` | `austral_mcp_oauth_authorization_server` | Metadata of the authorization server (RFC 8414): endpoints, `code_challenge_methods_supported: [S256]`, `token_endpoint_auth_methods_supported: [none]`, `authorization_response_iss_parameter_supported: true` |
+| `POST /mcp/oauth/register` | `austral_mcp_oauth_register` | Dynamic Client Registration (RFC 7591), JSON, limited by client IP |
+| `GET`/`POST <admin path>/mcp/authorize` | `austral_mcp_oauth_authorize` | Consent of the user, in the admin |
+| `POST /mcp/oauth/token` | `austral_mcp_oauth_token` | Token endpoint, form (`application/x-www-form-urlencoded`) |
+| `POST /mcp/oauth/revoke` | `austral_mcp_oauth_revoke` | Revocation (RFC 7009) |
+
+The URLs are those of the host of the request: a site with several domains has one issuer by domain, and a token of one domain is refused on another. With `austral_mcp.host`, the issuer, the resource and the endpoints are on the host of the MCP server, the authorization endpoint (a page of the admin) on the host of the admin; `austral_mcp.host` is required with OAuth when the admin has its own host (see [MCP on a subdomain](#mcp-on-a-subdomain)). These endpoints answer 404 when OAuth is disabled, the request is not secure, or `framework.trusted_hosts` is not configured (see [Firewall](#firewall)). The discovery documents are sent with `Cache-Control: private, max-age=3600`: they depend on the host of the request and are never kept by a shared cache.
+
+- **Clients**: public clients only (no secret, `token_endpoint_auth_method: none`), registered dynamically. Their redirect URIs must be HTTPS (or HTTP on a loopback host), without fragment, on a host of `allowed_redirect_hosts`: `claude.ai` (`https://claude.ai/api/mcp/auth_callback`), `chatgpt.com` (`https://chatgpt.com/connector_platform_oauth_redirect`), and `localhost` / `127.0.0.1` for the native clients (Claude Code). Add the hosts of the other clients (e.g. the host of the callback of Mistral) to the list, which replaces the default one; the IPv6 loopback is not in the default list (add `'[::1]'` to accept it). The registrations are limited to 20 an hour by client IP (rate limiter `austral_mcp_oauth_registration`, defined by the bundle, changed in `framework.rate_limiter`): by IPv4 address, and by /64 network for an IPv6 address.
+- **Authorization**: code with PKCE `S256` only (`plain` is refused); the redirect URI must be one of the URIs of the client, exactly (the port aside for a loopback host); `resource` (RFC 8707) is the URL of the MCP server. The user not logged in goes to the login of the admin and comes back; he needs `ROLE_ADMIN_ACCESS` and a full authentication (a remembered user logs in again). The page shows the name of the application (given by the application, not verified), the host of its redirect URI (with a warning for a loopback host), the user and the scopes; the consent is a `POST` with the CSRF token of the admin. The answer gives `code`, `state` and `iss` (RFC 9207); an unknown client or a redirect URI not allowed is shown to the user, never sent to the client.
+- **Tokens**: opaque random values, only their SHA-256 is stored (prefixes `austral_oat_` access token, `austral_ort_` refresh token, `austral_oac_` code). The code is used once within 60 seconds, with the same `redirect_uri` and `resource`; a second use revokes the authorization and its tokens. The access token lasts 1 hour; the refresh token 30 days from the last refresh, and rotates: each refresh gives a new one, and the reuse of an old one revokes the whole authorization (`invalid_grant`). The code and the refresh tokens of a user who is no longer active are refused (`invalid_grant`). A refresh token is given to a client registered with the grant type `refresh_token` (the default). The MCP server checks the audience of the access tokens (the URL of the MCP server on the host of the request).
+- **Connected applications**: each user sees and revokes his authorizations in **My account**, block **Connected applications** (`POST` and CSRF token, route `austral_mcp_admin_application_revoke`): the application loses its tokens at once and stays listed as revoked. The module **MCP > Connected applications** (`mcp/applications`, role `ROLE_MCP_APPLICATIONS`, root only by default) lists the authorizations of every user, read only, never a code nor a token.
+- **Purge**: run `php bin/console austral:mcp:oauth:purge` once a day: it deletes the codes and tokens expired, the authorizations revoked or without any token left, and the clients without authorization unused for `purge.unused_client_days` days.
+
+The Client ID Metadata Documents (CIMD) are not supported yet: Claude and ChatGPT use the registration then.
+
+### Scopes
+
+The scopes restrict an OAuth token, on top of the rights of the user in the admin (never more):
+
+| Scope | Tools |
+|---|---|
+| `mcp:read` | `<module>_list`, `<module>_get`, the tools implementing `McpReadOnlyToolInterface` |
+| `mcp:write` | Every tool, `<module>_update`, the extra actions and the other tools without module included (it includes `mcp:read`) |
+
+The user may grant the reading only on the page of the consent. A tool that needs a scope the token has not is not listed, and its call is answered `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="mcp:write", resource_metadata="…"`, so that the client asks the user for more. `offline_access` is accepted (announced by the authorization server only). A personal access token has every scope.
 
 ### Tools of a module
 
@@ -246,7 +388,8 @@ When the entity of the admin module is translated (`TranslateMasterInterface`, e
 - **The same rights as the admin**: the AI can do nothing that the user of the token cannot do in the admin. A tool without module declares its own role.
 - **Only the exposed fields**: the fields of the form of the admin module, less `fields.exclude`; a field that is not exposed is refused by `<module>_update`. Expose only what the AI needs.
 - **HTML cleaned on the server**: the HTML of a wysiwyg field is cleaned by `symfony/html-sanitizer` before the form. Only the elements of the editor are kept (`p`, `div`, `span`, `br`, `hr`, lists, links, inline formatting); the other elements are replaced by their content, `script` and `style` are removed with their content, `iframe`, `object` and `embed` are removed. The attribute `style` keeps only the CSS properties of the `tagStyles` of the field (and `text-align` on `p`, `div` and `li`), without `url()`, `expression()` or `javascript:`. The links accept `http`, `https`, `mailto`, `tel` and relative URLs, and always get `rel="noopener noreferrer"`. An HTML longer than 64 KiB (65536 bytes) is refused, never cut, as is an HTML that cannot be cleaned safely.
-- **Hashed tokens**: only the SHA-256 hash of a token and its first 16 characters are stored; the token is shown once, by `austral:mcp:token:create`. Every token expires (365 days at most) and can be revoked.
+- **Hashed tokens**: only the SHA-256 hash of a token and its first 16 characters are stored; the token is shown once, by `austral:mcp:token:create` or in "my account" (the response of the form, `Cache-Control: no-store`, never in the session). Every token expires (365 days at most) and can be revoked; a user revokes his own tokens only in the admin. The codes and tokens of OAuth are hashed the same way.
+- **OAuth**: available only with `framework.trusted_hosts` (or on localhost), PKCE `S256` only, public clients only, redirect URIs on the hosts allowed by the site, codes used once, rotation of the refresh tokens with detection of their reuse, audience of the access tokens checked, page of the consent not framed and not kept. Keep `allowed_redirect_hosts` short: a loopback redirect URI can be claimed by any program of the computer of the user (the page of the consent warns him).
 - **No details of the server**: an internal error is logged and sent to the AI as a generic message.
 - **Prompt injection**: what the AI reads through the tools (content written by visitors, imported content...) can contain instructions written for it, and the AI may follow them with the rights of the user. Expose in read only (`update: false`) the modules whose content comes from third parties, and give the tokens to users with limited rights.
 
@@ -255,7 +398,7 @@ When the entity of the admin module is translated (`TranslateMasterInterface`, e
 For now:
 
 - no session: each HTTP request carries its token and its call, the server keeps nothing between two requests;
-- no OAuth: the clients that only offer OAuth cannot connect;
+- OAuth: no Client ID Metadata Documents (CIMD) yet, no confidential clients, no OpenID Connect;
 - no tool `translate`, no journal of the actions of the AI, no draft to validate in the admin: the changes of `<module>_update` are saved as in the admin;
 - no creation of a translation: `<module>_update` changes only an existing translation of a translated entity;
 - the modules of the admin with variants are refused;

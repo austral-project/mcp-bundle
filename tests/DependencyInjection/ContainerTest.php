@@ -35,8 +35,8 @@ use Symfony\Component\DependencyInjection\Definition;
  * Austral Container Test.
  *
  * The container of an application with the bundle compiles; each service of the bundle is built; the services are
- * declared explicitly (no autowiring, no autoconfiguration), with their tags; only the token handler (for
- * security.yaml) and the controller are public.
+ * declared explicitly (no autowiring, no autoconfiguration), with their tags; only the aliases for security.yaml and
+ * the controllers are public.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -83,7 +83,7 @@ final class ContainerTest extends McpTestCase
 
     foreach (array_keys(self::declaredServices()) as $id)
     {
-      if (McpController::class !== $id)
+      if (!self::isController($id))
       {
         self::assertFalse($container->has($id), "The service {$id} is public.");
       }
@@ -99,7 +99,7 @@ final class ContainerTest extends McpTestCase
       $definition = $container->getDefinition($id);
       self::assertFalse($definition->isAutowired(), "The service {$id} is autowired.");
       self::assertFalse($definition->isAutoconfigured(), "The service {$id} is autoconfigured.");
-      self::assertFalse($definition->isPublic() && McpController::class !== $id, "The service {$id} is public.");
+      self::assertFalse($definition->isPublic() && !self::isController($id), "The service {$id} is public.");
     }
     self::assertTrue($container->getAlias('austral.mcp.access_token_handler')->isPublic());
     self::assertSame(AccessTokenHandler::class, (string) $container->getAlias('austral.mcp.access_token_handler'));
@@ -158,6 +158,19 @@ final class ContainerTest extends McpTestCase
     $metadata = $this->doctrine()->getClassMetadata(McpAccessToken::class);
 
     self::assertSame(User::class, $metadata->getAssociationTargetClass('user'));
+  }
+
+  /**
+   * isController
+   * The controllers are public (the controller resolver reads them from the container).
+   *
+   * @param string $id
+   *
+   * @return bool
+   */
+  private static function isController(string $id): bool
+  {
+    return self::extension()->getDefinition($id)->hasTag('controller.service_arguments');
   }
 
   /**

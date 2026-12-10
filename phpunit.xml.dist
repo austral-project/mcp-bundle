@@ -9,6 +9,8 @@
          displayDetailsOnTestsThatTriggerDeprecations="true">
     <php>
         <ini name="error_reporting" value="-1"/>
+        <!-- 600+ functional tests boot many kernels (one compiled container per configuration): the default 128M is too short -->
+        <ini name="memory_limit" value="512M"/>
         <server name="APP_ENV" value="test" force="true"/>
     </php>
 

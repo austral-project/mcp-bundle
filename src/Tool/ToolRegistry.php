@@ -17,7 +17,9 @@ use Austral\McpBundle\Module\McpModuleDefinition;
 use Austral\McpBundle\Module\McpModuleRegistry;
 use Austral\McpBundle\Module\ModuleContext;
 use Austral\McpBundle\Module\ModuleToolFactory;
+use Austral\McpBundle\OAuth\Scope;
 use Mcp\Schema\Tool;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -28,6 +30,10 @@ use Symfony\Contracts\Service\ResetInterface;
  * tagged "austral.mcp.tool". They are built at their first use (never when the services are built) and kept for
  * the request, as the context of each MCP module (built once per module); reset() (kernel.reset) forgets them
  * between two requests of a long-running process.
+ *
+ * The scopes of the request (an OAuth token) restrict them too, on top of the rights of the user: a tool that
+ * needs a scope the request has not (requiredScope()) is not granted. mcp:read is enough for <module>_list,
+ * <module>_get and the tools implementing McpReadOnlyToolInterface; the other tools need mcp:write.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -73,12 +79,14 @@ final class ToolRegistry implements ResetInterface
    * @param ModuleToolFactory             $moduleTools
    * @param iterable<McpToolInterface>    $tools                Services tagged austral.mcp.tool
    * @param AuthorizationCheckerInterface $authorizationChecker
+   * @param RequestStack                  $requestStack
    */
   public function __construct(
     private readonly McpModuleRegistry $modules,
     private readonly ModuleToolFactory $moduleTools,
     private readonly iterable $tools,
     private readonly AuthorizationCheckerInterface $authorizationChecker,
+    private readonly RequestStack $requestStack,
   ) {
   }
 
@@ -132,6 +140,29 @@ final class ToolRegistry implements ResetInterface
     }
 
     return isset($this->index()[$name]) ? $this->build($name) : null;
+  }
+
+  /**
+   * requiredScope
+   * The scope a tool needs, without building it.
+   *
+   * @param string $name
+   *
+   * @return string|null Scope::READ or Scope::WRITE, null when the tool does not exist
+   */
+  public function requiredScope(string $name): ?string
+  {
+    $entry = $this->index()[$name] ?? null;
+    if (null === $entry)
+    {
+      return null;
+    }
+    if ($entry instanceof McpToolInterface)
+    {
+      return $entry instanceof McpReadOnlyToolInterface ? Scope::READ : Scope::WRITE;
+    }
+
+    return \in_array($entry[1], [McpModuleDefinition::ACTION_LIST, McpModuleDefinition::ACTION_GET], true) ? Scope::READ : Scope::WRITE;
   }
 
   /**
@@ -190,10 +221,15 @@ final class ToolRegistry implements ResetInterface
    *
    * @param string $name Name of a tool of the index
    *
-   * @return RegisteredTool|null Null when the tool is not granted to the user
+   * @return RegisteredTool|null Null when the tool is not granted to the user, or needs a scope the request has not
    */
   private function build(string $name): ?RegisteredTool
   {
+    $scopes = Scope::fromRequest($this->requestStack->getMainRequest());
+    if (null !== $scopes && !Scope::grants($scopes, (string) $this->requiredScope($name)))
+    {
+      return null;
+    }
     $entry = $this->index()[$name];
     if ($entry instanceof McpToolInterface)
     {

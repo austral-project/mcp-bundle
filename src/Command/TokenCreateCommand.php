@@ -13,11 +13,8 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Command;
 
-use Austral\McpBundle\Entity\Interfaces\McpAccessTokenInterface;
-use Austral\McpBundle\EntityManager\McpAccessTokenEntityManager;
-use Austral\McpBundle\Security\AccessTokenGenerator;
+use Austral\McpBundle\Security\AccessTokenIssuer;
 use Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -28,8 +25,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Austral Token Create Command: austral:mcp:token:create.
  *
- * Creates a personal access token of a user to the MCP server. The token is shown once: only its SHA-256 is
- * stored. The AI sends it in the header "Authorization: Bearer <token>".
+ * Creates a personal access token of a user to the MCP server, with the AccessTokenIssuer (the same rules as
+ * "my account" in the admin). The token is shown once: only its SHA-256 is stored. The AI sends it in the header
+ * "Authorization: Bearer <token>".
  *
  *   php bin/console austral:mcp:token:create you@example.com --name="Claude" --days=30
  *
@@ -40,26 +38,22 @@ class TokenCreateCommand extends Command
   /**
    * Days before a token expires, without --days.
    */
-  public const int DEFAULT_DAYS = 90;
+  public const int DEFAULT_DAYS = AccessTokenIssuer::DEFAULT_DAYS;
 
   /**
    * Days before a token expires, at most.
    */
-  public const int MAX_DAYS = 365;
+  public const int MAX_DAYS = AccessTokenIssuer::MAX_DAYS;
 
   /**
    * TokenCreateCommand constructor
    *
-   * @param McpAccessTokenEntityManager $tokens
-   * @param UserEntityManagerInterface  $users
-   * @param AccessTokenGenerator        $generator
-   * @param ClockInterface|null         $clock
+   * @param UserEntityManagerInterface $users
+   * @param AccessTokenIssuer          $issuer
    */
   public function __construct(
-    private readonly McpAccessTokenEntityManager $tokens,
     private readonly UserEntityManagerInterface $users,
-    private readonly AccessTokenGenerator $generator,
-    private readonly ?ClockInterface $clock = null,
+    private readonly AccessTokenIssuer $issuer,
   ) {
     parent::__construct();
   }
@@ -78,8 +72,6 @@ class TokenCreateCommand extends Command
 
   /**
    * {@inheritDoc}
-   *
-   * @throws \LogicException when the entity of the access tokens does not implement McpAccessTokenInterface
    */
   protected function execute(InputInterface $input, OutputInterface $output): int
   {
@@ -102,32 +94,19 @@ class TokenCreateCommand extends Command
     }
     $name = $input->getOption('name');
     $name = \is_string($name) ? trim($name) : '';
-    if ('' === $name || mb_strlen($name) > 100)
+    if (!AccessTokenIssuer::isValidName($name))
     {
-      $io->error('--name must contain from 1 to 100 characters.');
+      $io->error(\sprintf('--name must contain from 1 to %d characters.', AccessTokenIssuer::NAME_MAX_LENGTH));
 
       return Command::INVALID;
     }
 
-    $token = $this->generator->generate();
-    $now = $this->clock?->now() ?? new \DateTimeImmutable();
-    $entity = $this->tokens->create();
-    if (!$entity instanceof McpAccessTokenInterface)
-    {
-      throw new \LogicException(\sprintf('The access token entity must implement %s.', McpAccessTokenInterface::class));
-    }
-    $entity->setUser($user)
-      ->setName($name)
-      ->setTokenHash($this->generator->hash($token))
-      ->setTokenPrefix($this->generator->displayPrefix($token))
-      ->setCreatedAt($now)
-      ->setExpiresAt($now->modify(\sprintf('+%d days', (int) $days)));
-    $this->tokens->update($entity);
+    $issued = $this->issuer->issue($user, $name, (int) $days);
 
-    $io->success(\sprintf('Token "%s" of %s created, it expires on %s.', $name, $user->getUserIdentifier(), $entity->getExpiresAt()->format('Y-m-d H:i')));
+    $io->success(\sprintf('Token "%s" of %s created, it expires on %s.', $issued->entity->getName(), $user->getUserIdentifier(), $issued->entity->getExpiresAt()->format('Y-m-d H:i')));
     $io->writeln('Copy it now, it will not be shown again:');
     $io->newLine();
-    $io->writeln($token);
+    $io->writeln($issued->token);
     $io->newLine();
 
     return Command::SUCCESS;

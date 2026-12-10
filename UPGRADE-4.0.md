@@ -16,7 +16,7 @@
 ```
 
 1. Register the bundle in `config/bundles.php` if you do not use Symfony Flex, and import the route `@AustralMcpBundle/config/routes.yaml`.
-2. Create the entity `App\Entity\Austral\McpBundle\McpAccessToken` from the skeleton of `src/Skeleton/Entity/`.
-3. Create the table: `doctrine:migrations:diff`, then `doctrine:migrations:migrate`.
-4. Add the firewall `austral_mcp` and its `access_control` rule to `security.yaml`, and set `framework.trusted_hosts` (see the README).
-5. Declare the modules exposed to the AI in `config/packages/austral_mcp.yaml`: none is exposed by default.
+2. Create the entities `McpAccessToken`, `McpOAuthClient`, `McpOAuthAuthorization`, `McpOAuthCode` and `McpOAuthToken` of `App\Entity\Austral\McpBundle` from the skeletons of `src/Skeleton/Entity/`.
+3. Create the tables: `doctrine:migrations:diff`, then `doctrine:migrations:migrate`.
+4. Set `framework.trusted_hosts` (required), add the firewalls `austral_mcp_oauth` and `austral_mcp` and the `access_control` rule to `security.yaml` (see the README).
+5. Declare the modules exposed to the AI in `config/packages/austral_mcp.yaml`: none is exposed by default. Enable OAuth for the connectors of the AI with `austral_mcp.oauth.enabled: true` (disabled by default), and run `austral:mcp:oauth:purge` once a day.

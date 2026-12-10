@@ -20,6 +20,7 @@ use Austral\McpBundle\Tests\Fixtures\McpTestCase;
 use Austral\McpBundle\Tests\Fixtures\Tool\StatsTool;
 use Austral\McpBundle\Tool\McpToolInterface;
 use Austral\McpBundle\Tool\ToolRegistry;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -207,6 +208,7 @@ final class ToolRegistryTest extends McpTestCase
       $this->service(ModuleToolFactory::class),
       $tools,
       $this->service(AuthorizationCheckerInterface::class),
+      $this->service(RequestStack::class),
     );
   }
 }

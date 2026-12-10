@@ -1,0 +1,53 @@
+{#
+ # This file is part of the Austral Mcp Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # A personal access token just created in "my account" (AccountTokenController::create): the response of the POST
+ # itself, the only time the token is shown (it is not stored, nor kept in the session or in a flash message; the
+ # response has Cache-Control: no-store). Variables: heading (translation key of the title), token, name,
+ # expires_at, server_url (URL of the MCP server), command (the command of Claude Code to add the server), account_url.
+ # The buttons "copy" use the component Clipboard of design-bundle (data-clipboard): no inline script.
+ # Override it in templates/bundles/AustralMcpBundle/admin/token-created.html.twig.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block title -%}{{ heading|trans }} - {{ parent() }}{%- endblock -%}
+
+{%- block content -%}
+  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+  <twig:Austral:Headband title="{{ heading|trans }}" subTitle="{{ name }}">
+    <twig:block name="actions">
+      <twig:Austral:Button href="{{ account_url }}" entitled="{{ 'mcp.tokens.created.back'|trans({}, 'austral') }}" theme="ghost" size="sm">
+        <twig:block name="picto"><twig:Austral:Picto name="austral-picto/arrow-left"/></twig:block>
+      </twig:Austral:Button>
+    </twig:block>
+  </twig:Austral:Headband>
+
+  <div class="section-theme-secondary">
+    <section class="austral-admin-card austral-mcp-token-created" aria-labelledby="austral-mcp-token-created-token">
+      <div class="austral-admin-flash austral-admin-flash--warning" role="alert">{{ 'mcp.tokens.created.warning'|trans }}</div>
+
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'mcp.tokens.fields.token'|trans({}, 'austral')|e }}" id="austral-mcp-token-created-token"/>
+      <pre class="austral-admin-code austral-mcp-token-value" tabindex="0">{{ token }}</pre>
+      <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'mcp.tokens.created.copy_token'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ token }}" data-clipboard-message="{{ 'mcp.tokens.created.copied'|trans({}, 'austral') }}">
+        <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+      </twig:Austral:Button>
+
+      <twig:Austral:Details title="{{ 'mcp.tokens.created.details'|trans }}" items="{{ [
+        {label: 'mcp.tokens.fields.name'|trans, value: name},
+        {label: 'mcp.tokens.fields.expiresAt'|trans, value: expires_at|date('Y-m-d H:i')},
+        {label: 'mcp.tokens.created.server_url'|trans, value: server_url},
+        {label: 'mcp.tokens.created.header'|trans, value: 'Authorization: Bearer …'},
+      ] }}"/>
+
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'mcp.tokens.created.command'|trans({}, 'austral')|e }}"/>
+      <twig:Austral:Text value="{{ 'mcp.tokens.created.command_help'|trans({}, 'austral')|e }}"/>
+      <pre class="austral-admin-code austral-mcp-token-command" tabindex="0">{{ command }}</pre>
+      <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'mcp.tokens.created.copy_command'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ command }}" data-clipboard-message="{{ 'mcp.tokens.created.copied'|trans({}, 'austral') }}">
+        <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+      </twig:Austral:Button>
+    </section>
+  </div>
+{%- endblock -%}

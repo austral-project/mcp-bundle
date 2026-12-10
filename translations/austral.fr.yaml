@@ -1,5 +1,106 @@
-# Traductions de mcp-bundle (domaine austral) : les textes donnés à l'IA par le serveur MCP.
+# Traductions de mcp-bundle (domaine austral) : les textes donnés à l'IA par le serveur MCP, les jetons MCP et les applications connectées (OAuth) dans l'admin.
+pages:
+  names:
+    mcp:
+      singular:                                 "MCP"
+      plural:                                   "MCP"
+    mcpTokens:
+      singular:                                 "Jeton MCP"
+      plural:                                   "Jetons MCP"
+    mcpApplications:
+      singular:                                 "Application connectée"
+      plural:                                   "Applications connectées"
+
 mcp:
+  tokens:
+    fields:
+      user:                                     "Utilisateur"
+      name:                                     "Nom"
+      days:                                     "Durée (jours)"
+      prefix:                                   "Préfixe"
+      token:                                    "Jeton"
+      createdAt:                                "Créé le"
+      expiresAt:                                "Expire le"
+      lastUsedAt:                               "Dernière utilisation"
+      revokedAt:                                "Révoqué le"
+      state:                                    "État"
+      search:                                   "Recherche"
+    states:
+      active:                                   "Actif"
+      expired:                                  "Expiré"
+      revoked:                                  "Révoqué"
+    account:
+      title:                                    "Jetons MCP"
+      help:                                     "Un jeton personnel connecte votre IA (Claude, ChatGPT, Mistral…) au serveur MCP du site : elle agit sur le contenu avec vos droits. Le jeton n'est affiché qu'une fois, à sa création. Révoquez un jeton que vous n'utilisez plus."
+      name_help:                                "L'IA ou l'appareil qui utilise le jeton, par exemple « Claude sur mon portable »."
+      days_help:                                "Le jeton expire après ce nombre de jours, %max% au maximum."
+      create:                                   "Créer un jeton"
+      revoke:                                   "Révoquer"
+      revoke_confirm:                           "Révoquer le jeton « %name% » ? L'IA qui l'utilise n'aura plus accès au site."
+      none:                                     "Vous n'avez aucun jeton MCP."
+      never:                                    "Jamais"
+    created:
+      title:                                    "Jeton MCP créé"
+      warning:                                  "Copiez le jeton maintenant : il ne sera plus affiché. Gardez-le secret, comme un mot de passe."
+      details:                                  "Connexion"
+      server_url:                               "URL du serveur MCP"
+      header:                                   "En-tête HTTP"
+      command:                                  "Claude Code"
+      command_help:                             "Pour ajouter le serveur MCP à Claude Code, lancez cette commande :"
+      copy_token:                               "Copier le jeton"
+      copy_command:                             "Copier la commande"
+      copied:                                   "Copié"
+      back:                                     "Retour à mon compte"
+    flash:
+      revoked:                                  "Le jeton MCP est révoqué."
+      invalid_name:                             "Le jeton MCP n'a pas été créé : son nom est obligatoire (100 caractères au maximum)."
+      invalid_days:                             "Le jeton MCP n'a pas été créé : sa durée n'est pas valide."
+  oauth:
+    scopes:
+      read:
+        short:                                  "Lecture"
+        description:                            "Lecture : lister et lire le contenu que vous pouvez lire dans l'admin."
+      write:
+        short:                                  "Écriture"
+        description:                            "Écriture : modifier le contenu que vous pouvez modifier dans l'admin."
+    authorize:
+      title:                                    "Connecter une application"
+      question:                                 "Autoriser %application% à accéder au site ?"
+      intro:                                    "L'application %application% demande à agir sur le contenu du site avec votre compte (%user%), par le serveur MCP. Elle n'a jamais plus de droits que vous dans l'admin."
+      application:                              "Application"
+      unverified:                               "Nom donné par l'application elle-même, non vérifié : contrôlez l'adresse ci-dessous."
+      redirect_help:                            "L'adresse où l'application reçoit l'accès."
+      loopback_warning:                         "Cette application fonctionne sur un ordinateur (adresse locale) : n'importe quel programme de cet ordinateur pourrait recevoir l'accès. Ne l'autorisez que si vous venez de lancer la connexion vous-même, depuis une application de confiance."
+      scopes:                                   "Droits demandés"
+      write_help:                               "Décochez pour ne donner que la lecture."
+      revocation:                               "Vous pouvez révoquer cet accès à tout moment dans « Mon compte »."
+      allow:                                    "Autoriser"
+      deny:                                     "Annuler"
+      errors:
+        invalid_client:                         "L'application est inconnue : relancez la connexion depuis l'application."
+        invalid_redirect_uri:                   "L'adresse de retour de l'application n'est pas autorisée par le site : rien ne lui a été transmis."
+    applications:
+      title:                                    "Applications connectées"
+      help:                                     "Les applications (Claude, ChatGPT…) que vous avez autorisées à se connecter au serveur MCP du site avec votre compte. Révoquez une application que vous n'utilisez plus : elle perd son accès immédiatement."
+      none:                                     "Aucune application n'est connectée avec votre compte."
+      unnamed:                                  "Application sans nom"
+      revoke:                                   "Révoquer"
+      revoke_confirm:                           "Révoquer l'accès de « %name% » ? L'application n'aura plus accès au site."
+      fields:
+        user:                                   "Utilisateur"
+        application:                            "Application"
+        redirect_host:                          "Adresse de l'application"
+        scopes:                                 "Droits"
+        createdAt:                              "Connectée le"
+        lastUsedAt:                             "Dernière utilisation"
+        revokedAt:                              "Révoquée le"
+        state:                                  "État"
+        search:                                 "Recherche"
+      states:
+        active:                                 "Active"
+        revoked:                                "Révoquée"
+      flash:
+        revoked:                                "L'accès de l'application est révoqué."
   tools:
     list:
       title:                                    "Liste : %module%"
@@ -42,3 +143,5 @@ mcp:
     html_too_long:                              "Une valeur HTML dépasse %max% octets : envoyez un texte plus court."
     html_invalid:                               "Une valeur HTML n'a pas pu être nettoyée (balises mal formées ou imbriquées) : envoyez un HTML plus simple."
     unauthenticated:                            "Vous n'êtes pas authentifié : envoyez un jeton d'accès personnel valide dans l'en-tête « Authorization: Bearer <jeton> »."
+    unauthenticated_oauth:                      "Vous n'êtes pas authentifié : connectez l'application au site (OAuth), ou envoyez un jeton d'accès personnel valide dans l'en-tête « Authorization: Bearer <jeton> »."
+    insufficient_scope:                         "L'accès donné à cette application ne permet pas cet outil : le droit « %scope% » est nécessaire. Reconnectez l'application et autorisez-le."

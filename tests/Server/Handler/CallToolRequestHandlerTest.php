@@ -28,6 +28,7 @@ use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
 use Mcp\Server\Session\EphemeralSession;
 use Psr\Log\AbstractLogger;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -131,6 +132,7 @@ final class CallToolRequestHandlerTest extends McpTestCase
         new StatsTool('crashing', 'ROLE_ADMIN_ACCESS', 'crash'),
       ],
       $this->service(AuthorizationCheckerInterface::class),
+      $this->service(RequestStack::class),
     );
     $logs = &$this->logs;
     $logger = new class($logs) extends AbstractLogger {

@@ -1,5 +1,106 @@
-# Translations of mcp-bundle (domain austral): the texts given to the AI by the MCP server.
+# Translations of mcp-bundle (domain austral): the texts given to the AI by the MCP server, the MCP tokens and the connected applications (OAuth) in the admin.
+pages:
+  names:
+    mcp:
+      singular:                                 "MCP"
+      plural:                                   "MCP"
+    mcpTokens:
+      singular:                                 "MCP token"
+      plural:                                   "MCP tokens"
+    mcpApplications:
+      singular:                                 "Connected application"
+      plural:                                   "Connected applications"
+
 mcp:
+  tokens:
+    fields:
+      user:                                     "User"
+      name:                                     "Name"
+      days:                                     "Duration (days)"
+      prefix:                                   "Prefix"
+      token:                                    "Token"
+      createdAt:                                "Created on"
+      expiresAt:                                "Expires on"
+      lastUsedAt:                               "Last used on"
+      revokedAt:                                "Revoked on"
+      state:                                    "State"
+      search:                                   "Search"
+    states:
+      active:                                   "Active"
+      expired:                                  "Expired"
+      revoked:                                  "Revoked"
+    account:
+      title:                                    "MCP tokens"
+      help:                                     "A personal token connects your AI (Claude, ChatGPT, Mistral…) to the MCP server of the site: it acts on the content with your rights. The token is shown once, when it is created. Revoke a token you no longer use."
+      name_help:                                "The AI or the device that uses the token, e.g. \"Claude on my laptop\"."
+      days_help:                                "The token expires after this number of days, %max% at most."
+      create:                                   "Create a token"
+      revoke:                                   "Revoke"
+      revoke_confirm:                           "Revoke the token \"%name%\"? The AI that uses it will no longer have access."
+      none:                                     "You have no MCP token."
+      never:                                    "Never"
+    created:
+      title:                                    "MCP token created"
+      warning:                                  "Copy the token now: it will not be shown again. Keep it secret, as a password."
+      details:                                  "Connection"
+      server_url:                               "URL of the MCP server"
+      header:                                   "HTTP header"
+      command:                                  "Claude Code"
+      command_help:                             "To add the MCP server to Claude Code, run this command:"
+      copy_token:                               "Copy the token"
+      copy_command:                             "Copy the command"
+      copied:                                   "Copied"
+      back:                                     "Back to my account"
+    flash:
+      revoked:                                  "The MCP token is revoked."
+      invalid_name:                             "The MCP token was not created: its name is required (100 characters at most)."
+      invalid_days:                             "The MCP token was not created: its duration is not valid."
+  oauth:
+    scopes:
+      read:
+        short:                                  "Read"
+        description:                            "Read: list and read the content you can read in the admin."
+      write:
+        short:                                  "Write"
+        description:                            "Write: change the content you can change in the admin."
+    authorize:
+      title:                                    "Connect an application"
+      question:                                 "Allow %application% to access the site?"
+      intro:                                    "The application %application% asks to act on the content of the site with your account (%user%), through the MCP server. It never gets more rights than you have in the admin."
+      application:                              "Application"
+      unverified:                               "Name given by the application itself, not verified: check the address below."
+      redirect_help:                            "The address where the application receives the access."
+      loopback_warning:                         "This application runs on a computer (local address): any program of this computer could receive the access. Allow it only if you have just started the connection yourself, from an application you trust."
+      scopes:                                   "Rights asked for"
+      write_help:                               "Uncheck to give the reading only."
+      revocation:                               "You can revoke this access at any time in \"My account\"."
+      allow:                                    "Allow"
+      deny:                                     "Cancel"
+      errors:
+        invalid_client:                         "The application is unknown: start the connection again from the application."
+        invalid_redirect_uri:                   "The return address of the application is not allowed by the site: nothing was given to it."
+    applications:
+      title:                                    "Connected applications"
+      help:                                     "The applications (Claude, ChatGPT…) you allowed to connect to the MCP server of the site with your account. Revoke an application you no longer use: it loses its access at once."
+      none:                                     "No application is connected with your account."
+      unnamed:                                  "Unnamed application"
+      revoke:                                   "Revoke"
+      revoke_confirm:                           "Revoke the access of \"%name%\"? The application will no longer have access to the site."
+      fields:
+        user:                                   "User"
+        application:                            "Application"
+        redirect_host:                          "Address of the application"
+        scopes:                                 "Rights"
+        createdAt:                              "Connected on"
+        lastUsedAt:                             "Last used on"
+        revokedAt:                              "Revoked on"
+        state:                                  "State"
+        search:                                 "Search"
+      states:
+        active:                                 "Active"
+        revoked:                                "Revoked"
+      flash:
+        revoked:                                "The access of the application is revoked."
   tools:
     list:
       title:                                    "List: %module%"
@@ -42,3 +143,5 @@ mcp:
     html_too_long:                              "An HTML value is longer than %max% bytes: send a shorter text."
     html_invalid:                               "An HTML value could not be cleaned (malformed or nested tags): send a simpler HTML."
     unauthenticated:                            "You are not authenticated: send a valid personal access token in the header \"Authorization: Bearer <token>\"."
+    unauthenticated_oauth:                      "You are not authenticated: connect the application to the site (OAuth), or send a valid personal access token in the header \"Authorization: Bearer <token>\"."
+    insufficient_scope:                         "The access given to this application does not allow this tool: the right \"%scope%\" is needed. Connect the application again and allow it."

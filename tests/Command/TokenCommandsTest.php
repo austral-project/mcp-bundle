@@ -18,6 +18,7 @@ use Austral\McpBundle\Command\TokenListCommand;
 use Austral\McpBundle\Command\TokenRevokeCommand;
 use Austral\McpBundle\EntityManager\McpAccessTokenEntityManager;
 use Austral\McpBundle\Security\AccessTokenGenerator;
+use Austral\McpBundle\Security\AccessTokenIssuer;
 use Austral\McpBundle\Tests\Fixtures\Entity\McpAccessToken;
 use Austral\McpBundle\Tests\Fixtures\FrozenClock;
 use Austral\McpBundle\Tests\Fixtures\McpTestCase;
@@ -187,7 +188,7 @@ final class TokenCommandsTest extends McpTestCase
    */
   private function createCommand(): TokenCreateCommand
   {
-    return new TokenCreateCommand($this->service(McpAccessTokenEntityManager::class), $this->service(UserEntityManagerInterface::class), new AccessTokenGenerator(), self::clock());
+    return new TokenCreateCommand($this->service(UserEntityManagerInterface::class), new AccessTokenIssuer($this->service(McpAccessTokenEntityManager::class), new AccessTokenGenerator(), self::clock()));
   }
 
   /**
