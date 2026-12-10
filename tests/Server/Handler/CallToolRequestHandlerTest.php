@@ -148,9 +148,10 @@ final class CallToolRequestHandlerTest extends McpTestCase
       /**
        * {@inheritDoc}
        *
+       * @param string|\Stringable       $message
        * @param array<array-key, mixed> $context
        */
-      public function log($level, \Stringable|string $message, array $context = []): void
+      public function log($level, $message, array $context = []): void
       {
         $this->logs[] = [(string) $message, $context];
       }
