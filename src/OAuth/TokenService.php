@@ -149,7 +149,7 @@ final class TokenService
   {
     $client = $this->client($parameters);
 
-    return match (self::string($parameters, 'grant_type'))
+    return match ($this->string($parameters, 'grant_type'))
     {
       self::GRANT_AUTHORIZATION_CODE => $this->exchangeCode($client, $parameters),
       self::GRANT_REFRESH_TOKEN => $this->refresh($client, $parameters),
@@ -171,7 +171,7 @@ final class TokenService
   public function revoke(array $parameters): void
   {
     $client = $this->client($parameters);
-    $value = self::string($parameters, 'token') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'token is required.');
+    $value = $this->string($parameters, 'token') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'token is required.');
     $token = null;
     foreach ([OAuthTokenGenerator::PREFIX_ACCESS => McpOAuthTokenInterface::TYPE_ACCESS, OAuthTokenGenerator::PREFIX_REFRESH => McpOAuthTokenInterface::TYPE_REFRESH] as $prefix => $type)
     {
@@ -237,12 +237,12 @@ final class TokenService
    */
   private function exchangeCode(McpOAuthClientInterface $client, array $parameters): array
   {
-    $value = self::string($parameters, 'code') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'code is required.');
+    $value = $this->string($parameters, 'code') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'code is required.');
     $repository = $this->codes->getRepository() ?? throw new \LogicException(\sprintf('The repository of the OAuth codes must be %s.', McpOAuthCodeRepository::class));
     $code = $this->generator->isWellFormed($value, OAuthTokenGenerator::PREFIX_CODE) ? $repository->retrieveByHash($this->generator->hash($value)) : null;
     if (null === $code || $code->getAuthorization()->getClient()->getId() !== $client->getId())
     {
-      throw self::invalidGrant('The authorization code is not valid.');
+      throw $this->invalidGrant('The authorization code is not valid.');
     }
     $authorization = $code->getAuthorization();
     $now = $this->now();
@@ -251,19 +251,19 @@ final class TokenService
     {
       $this->revokeAuthorization($authorization);
 
-      throw self::invalidGrant('The authorization code was already used: its authorization is revoked.');
+      throw $this->invalidGrant('The authorization code was already used: its authorization is revoked.');
     }
     if ($code->getExpiresAt() <= $now || !$authorization->isActive() || !$authorization->getUser()->getIsActive())
     {
-      throw self::invalidGrant('The authorization code is expired or revoked.');
+      throw $this->invalidGrant('The authorization code is expired or revoked.');
     }
-    if (self::string($parameters, 'redirect_uri') !== $code->getRedirectUri())
+    if ($this->string($parameters, 'redirect_uri') !== $code->getRedirectUri())
     {
-      throw self::invalidGrant('redirect_uri is not the redirect URI of the authorization request.');
+      throw $this->invalidGrant('redirect_uri is not the redirect URI of the authorization request.');
     }
-    if (!self::verifies(self::string($parameters, 'code_verifier'), $code->getCodeChallenge()))
+    if (!$this->verifies($this->string($parameters, 'code_verifier'), $code->getCodeChallenge()))
     {
-      throw self::invalidGrant('code_verifier does not match the code challenge.');
+      throw $this->invalidGrant('code_verifier does not match the code challenge.');
     }
     $this->checkResource($parameters, $authorization);
 
@@ -283,12 +283,12 @@ final class TokenService
    */
   private function refresh(McpOAuthClientInterface $client, array $parameters): array
   {
-    $value = self::string($parameters, 'refresh_token') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'refresh_token is required.');
+    $value = $this->string($parameters, 'refresh_token') ?? throw new OAuthException(OAuthException::INVALID_REQUEST, 'refresh_token is required.');
     $repository = $this->tokenRepository();
     $token = $this->generator->isWellFormed($value, OAuthTokenGenerator::PREFIX_REFRESH) ? $repository->retrieveByHash($this->generator->hash($value), McpOAuthTokenInterface::TYPE_REFRESH) : null;
     if (null === $token || $token->getAuthorization()->getClient()->getId() !== $client->getId())
     {
-      throw self::invalidGrant('The refresh token is not valid.');
+      throw $this->invalidGrant('The refresh token is not valid.');
     }
     $authorization = $token->getAuthorization();
     $now = $this->now();
@@ -297,13 +297,13 @@ final class TokenService
       // A refresh token already replaced: it was stolen, its family is revoked
       $this->revokeAuthorization($authorization);
 
-      throw self::invalidGrant('The refresh token was already used: its authorization is revoked.');
+      throw $this->invalidGrant('The refresh token was already used: its authorization is revoked.');
     }
     if (!$token->isValid($now) || !$authorization->getUser()->getIsActive())
     {
-      throw self::invalidGrant('The refresh token is expired or revoked.');
+      throw $this->invalidGrant('The refresh token is expired or revoked.');
     }
-    $requested = self::string($parameters, 'scope');
+    $requested = $this->string($parameters, 'scope');
     $scopes = $token->getScopes();
     if (null !== $requested)
     {
@@ -319,7 +319,7 @@ final class TokenService
     {
       $this->revokeAuthorization($authorization);
 
-      throw self::invalidGrant('The refresh token was already used: its authorization is revoked.');
+      throw $this->invalidGrant('The refresh token was already used: its authorization is revoked.');
     }
 
     return $this->issue($authorization, $scopes, $now);
@@ -402,7 +402,7 @@ final class TokenService
    */
   private function client(array $parameters): McpOAuthClientInterface
   {
-    $clientId = self::string($parameters, 'client_id');
+    $clientId = $this->string($parameters, 'client_id');
     $client = null !== $clientId ? $this->clients->getRepository()?->retrieveByClientId($clientId) : null;
 
     return $client ?? throw new OAuthException(OAuthException::INVALID_CLIENT, 'The client is unknown.', Response::HTTP_UNAUTHORIZED);
@@ -436,7 +436,7 @@ final class TokenService
    *
    * @return bool
    */
-  private static function verifies(#[\SensitiveParameter] ?string $verifier, string $challenge): bool
+  private function verifies(#[\SensitiveParameter] ?string $verifier, string $challenge): bool
   {
     if (null === $verifier || 1 !== preg_match('/^[A-Za-z0-9\-._~]{43,128}$/D', $verifier))
     {
@@ -453,7 +453,7 @@ final class TokenService
    *
    * @return OAuthException
    */
-  private static function invalidGrant(string $description): OAuthException
+  private function invalidGrant(string $description): OAuthException
   {
     return new OAuthException(OAuthException::INVALID_GRANT, $description);
   }
@@ -488,7 +488,7 @@ final class TokenService
    *
    * @return string|null
    */
-  private static function string(array $parameters, string $name): ?string
+  private function string(array $parameters, string $name): ?string
   {
     $value = $parameters[$name] ?? null;
 

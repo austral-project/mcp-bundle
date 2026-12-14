@@ -132,7 +132,7 @@ final class ExposedField
       self::KIND_BOOLEAN => (bool) $form->getData(),
       self::KIND_INTEGER, self::KIND_NUMBER => is_numeric($data = $form->getData()) ? $data : null,
       self::KIND_STRING, self::KIND_HTML => \is_scalar($data = $form->getData()) || $data instanceof \Stringable ? (string) $data : null,
-      default => self::scalarOrList($form->getViewData(), $this->multiple),
+      default => $this->scalarOrList($form->getViewData(), $this->multiple),
     };
   }
 
@@ -157,7 +157,7 @@ final class ExposedField
     {
       self::KIND_BOOLEAN => true === $value ? '1' : null,
       self::KIND_HTML => \is_string($value) ? $sanitizer->sanitize($value, $this->tagStyles) : null,
-      default => \is_array($value) ? self::stringList($value) : (\is_scalar($value) ? (string) $value : null),
+      default => \is_array($value) ? $this->stringList($value) : (\is_scalar($value) ? (string) $value : null),
     };
   }
 
@@ -169,11 +169,11 @@ final class ExposedField
    *
    * @return string|list<string>|null
    */
-  private static function scalarOrList(mixed $value, bool $multiple): string|array|null
+  private function scalarOrList(mixed $value, bool $multiple): string|array|null
   {
     if ($multiple)
     {
-      return \is_array($value) ? self::stringList($value) : [];
+      return \is_array($value) ? $this->stringList($value) : [];
     }
 
     return \is_scalar($value) && '' !== (string) $value ? (string) $value : null;
@@ -187,7 +187,7 @@ final class ExposedField
    *
    * @return list<string>
    */
-  private static function stringList(array $values): array
+  private function stringList(array $values): array
   {
     return array_values(array_map(static fn (mixed $item): string => \is_scalar($item) ? (string) $item : '', $values));
   }

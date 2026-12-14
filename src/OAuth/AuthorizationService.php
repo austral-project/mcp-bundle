@@ -69,13 +69,13 @@ final class AuthorizationService
    */
   public function validate(array $parameters): AuthorizationRequest
   {
-    $clientId = self::string($parameters, 'client_id');
+    $clientId = $this->string($parameters, 'client_id');
     $client = null !== $clientId ? $this->clients->getRepository()?->retrieveByClientId($clientId) : null;
     if (null === $client)
     {
       throw new OAuthException(OAuthException::INVALID_CLIENT, 'The client is unknown.');
     }
-    $redirectUri = self::string($parameters, 'redirect_uri');
+    $redirectUri = $this->string($parameters, 'redirect_uri');
     if (null === $redirectUri)
     {
       $registered = $client->getRedirectUris();
@@ -87,21 +87,21 @@ final class AuthorizationService
     }
 
     // From here, the errors are sent to the client
-    $state = self::string($parameters, 'state');
+    $state = $this->string($parameters, 'state');
     if (null !== $state && \strlen($state) > self::STATE_MAX_LENGTH)
     {
       throw new OAuthException(OAuthException::INVALID_REQUEST, 'The state is too long.', redirectUri: $redirectUri);
     }
-    if ('code' !== self::string($parameters, 'response_type'))
+    if ('code' !== $this->string($parameters, 'response_type'))
     {
       throw new OAuthException(OAuthException::UNSUPPORTED_RESPONSE_TYPE, 'Only the response type "code" is supported.', redirectUri: $redirectUri, state: $state);
     }
-    $challenge = self::string($parameters, 'code_challenge');
-    if (AuthorizationRequest::CODE_CHALLENGE_METHOD !== self::string($parameters, 'code_challenge_method') || null === $challenge || 1 !== preg_match('/^[A-Za-z0-9_-]{43}$/D', $challenge))
+    $challenge = $this->string($parameters, 'code_challenge');
+    if (AuthorizationRequest::CODE_CHALLENGE_METHOD !== $this->string($parameters, 'code_challenge_method') || null === $challenge || 1 !== preg_match('/^[A-Za-z0-9_-]{43}$/D', $challenge))
     {
       throw new OAuthException(OAuthException::INVALID_REQUEST, 'PKCE is required, with the method S256.', redirectUri: $redirectUri, state: $state);
     }
-    $requested = Scope::parse(self::string($parameters, 'scope') ?? Scope::format(Scope::RESOURCE));
+    $requested = Scope::parse($this->string($parameters, 'scope') ?? Scope::format(Scope::RESOURCE));
     if ([] !== array_diff($requested, Scope::SUPPORTED) || [] === Scope::resourceScopes($requested))
     {
       throw new OAuthException(OAuthException::INVALID_SCOPE, \sprintf('The scopes must be among: %s.', Scope::format(Scope::SUPPORTED)), redirectUri: $redirectUri, state: $state);
@@ -130,7 +130,7 @@ final class AuthorizationService
    */
   public function successUrl(AuthorizationRequest $authorizationRequest, #[\SensitiveParameter] string $code, Request $request): string
   {
-    return self::append($authorizationRequest->redirectUri, [
+    return $this->append($authorizationRequest->redirectUri, [
       'code' => $code,
       'state' => $authorizationRequest->state,
       'iss' => $this->endpoints->issuer($request),
@@ -152,7 +152,7 @@ final class AuthorizationService
   {
     $redirectUri = $exception->getRedirectUri() ?? throw new \LogicException('This OAuth error is not sent to the client.');
 
-    return self::append($redirectUri, [
+    return $this->append($redirectUri, [
       'error' => $exception->getError(),
       'error_description' => $exception->getDescription(),
       'state' => $exception->getState(),
@@ -169,7 +169,7 @@ final class AuthorizationService
    *
    * @return string
    */
-  private static function append(string $uri, array $parameters): string
+  private function append(string $uri, array $parameters): string
   {
     $query = http_build_query(array_filter($parameters, static fn (?string $value): bool => null !== $value), '', '&', \PHP_QUERY_RFC3986);
 
@@ -184,7 +184,7 @@ final class AuthorizationService
    *
    * @return string|null Null when the parameter is missing, empty or not a string
    */
-  private static function string(array $parameters, string $name): ?string
+  private function string(array $parameters, string $name): ?string
   {
     $value = $parameters[$name] ?? null;
 

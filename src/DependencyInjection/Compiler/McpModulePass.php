@@ -91,7 +91,7 @@ final class McpModulePass implements CompilerPassInterface
 
     foreach (array_keys($container->findTaggedServiceIds(AustralMcpExtension::TAG_TOOL)) as $id)
     {
-      $class = self::serviceClass($container, (string) $id);
+      $class = $this->serviceClass($container, (string) $id);
       if (!is_a($class, McpToolInterface::class, true))
       {
         throw new InvalidArgumentException(\sprintf('The service "%s" tagged "%s" must implement %s.', $id, AustralMcpExtension::TAG_TOOL, McpToolInterface::class));
@@ -136,7 +136,7 @@ final class McpModulePass implements CompilerPassInterface
       throw new InvalidArgumentException(\sprintf('The MCP module "%s" references the admin module "%s", whose variants are not supported by the MCP server.', $name, $path));
     }
 
-    $actions = self::actions($module);
+    $actions = $this->actions($module);
     $extras = $this->extraActions($container, $name, $module, $extraActions);
     foreach ([...$actions, ...array_keys($extras)] as $action)
     {
@@ -171,7 +171,7 @@ final class McpModulePass implements CompilerPassInterface
    *
    * @return list<string>
    */
-  private static function actions(array $module): array
+  private function actions(array $module): array
   {
     $actions = \is_array($module['actions'] ?? null) ? $module['actions'] : [];
 
@@ -233,7 +233,7 @@ final class McpModulePass implements CompilerPassInterface
       }
       $container->setDefinition($id, new Definition($id));
     }
-    if (!is_a(self::serviceClass($container, $id), McpModuleActionInterface::class, true))
+    if (!is_a($this->serviceClass($container, $id), McpModuleActionInterface::class, true))
     {
       throw new InvalidArgumentException(\sprintf('The extra action "%s" of the MCP module "%s" ("%s") must implement %s.', $action, $module, $id, McpModuleActionInterface::class));
     }
@@ -249,7 +249,7 @@ final class McpModulePass implements CompilerPassInterface
    *
    * @throws InvalidArgumentException when the class of the service cannot be found
    */
-  private static function serviceClass(ContainerBuilder $container, string $id): string
+  private function serviceClass(ContainerBuilder $container, string $id): string
   {
     $class = $container->getParameterBag()->resolveValue($container->findDefinition($id)->getClass() ?? $id);
     if (!\is_string($class) || !class_exists($class))

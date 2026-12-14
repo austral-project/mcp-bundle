@@ -124,13 +124,13 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
   public function load(array $configs, ContainerBuilder $container): void
   {
     $config = $this->processConfiguration(new Configuration(), $configs);
-    self::checkPath(
+    $this->checkPath(
       $config['path'],
       $config['host'],
       $container->hasParameter('austral_admin.path') ? $container->getParameter('austral_admin.path') : null,
       $container->hasParameter('austral_admin.host') ? $container->getParameter('austral_admin.host') : null,
     );
-    self::checkHost($config['host'], $container->hasParameter('austral_admin.host') ? $container->getParameter('austral_admin.host') : null, $config['oauth']['enabled']);
+    $this->checkHost($config['host'], $container->hasParameter('austral_admin.host') ? $container->getParameter('austral_admin.host') : null, $config['oauth']['enabled']);
     $container->setParameter(self::PARAMETER_PATH, $config['path']);
     $container->setParameter(self::PARAMETER_HOST, $config['host'] ?? '');
     $container->setParameter('austral.entity.mcp_access_token.class', $config['entities']['access_token']);
@@ -152,7 +152,7 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
     // answer 404 when OAuth is disabled; the entity managers of OAuth are lazy (no entity needed while disabled).
     $loader->load('oauth.yaml');
     // The tokens and the OAuth authorizations in the admin: "my account", the consent and the modules (Bridge/Admin)
-    if (self::isBundleEnabled($container, 'AustralAdminBundle'))
+    if ($this->isBundleEnabled($container, 'AustralAdminBundle'))
     {
       $loader->load('bridge/admin.yaml');
     }
@@ -179,7 +179,7 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
    *
    * @throws InvalidConfigurationException when the paths overlap on the same host
    */
-  private static function checkPath(string $path, ?string $host, mixed $adminPath, mixed $adminHost): void
+  private function checkPath(string $path, ?string $host, mixed $adminPath, mixed $adminHost): void
   {
     if (!\is_string($adminPath) || str_contains($adminPath, '%'))
     {
@@ -212,7 +212,7 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
    *
    * @throws \InvalidArgumentException when the admin has its own host, OAuth is enabled and the MCP server has no host
    */
-  private static function checkHost(?string $host, mixed $adminHost, bool $oauthEnabled): void
+  private function checkHost(?string $host, mixed $adminHost, bool $oauthEnabled): void
   {
     if (!$oauthEnabled || null !== $host || !\is_string($adminHost) || '' === trim($adminHost) || str_contains($adminHost, '%'))
     {
@@ -230,7 +230,7 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
    *
    * @return bool
    */
-  private static function isBundleEnabled(ContainerBuilder $container, string $name): bool
+  private function isBundleEnabled(ContainerBuilder $container, string $name): bool
   {
     $bundles = $container->hasParameter('kernel.bundles') ? $container->getParameter('kernel.bundles') : [];
 

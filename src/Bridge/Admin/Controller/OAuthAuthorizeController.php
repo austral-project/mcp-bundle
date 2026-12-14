@@ -150,16 +150,16 @@ final class OAuthAuthorizeController extends AbstractAdminController
       }
       $code = $this->tokens->approve($authorizationRequest, $user, $scopes);
 
-      return self::secure(new RedirectResponse($this->authorizations->successUrl($authorizationRequest, $code, $request), Response::HTTP_SEE_OTHER));
+      return $this->secure(new RedirectResponse($this->authorizations->successUrl($authorizationRequest, $code, $request), Response::HTTP_SEE_OTHER));
     }
     catch (OAuthException $exception)
     {
       if (null !== $exception->getRedirectUri())
       {
-        return self::secure(new RedirectResponse($this->authorizations->errorUrl($exception, $request), Response::HTTP_SEE_OTHER));
+        return $this->secure(new RedirectResponse($this->authorizations->errorUrl($exception, $request), Response::HTTP_SEE_OTHER));
       }
 
-      return self::secure($this->renderPage(new AdminView('mcp-oauth-authorize', self::TEMPLATE, [
+      return $this->secure($this->renderPage(new AdminView('mcp-oauth-authorize', self::TEMPLATE, [
         'heading' => 'mcp.oauth.authorize.title',
         'error' => OAuthException::INVALID_CLIENT === $exception->getError() ? 'mcp.oauth.authorize.errors.invalid_client' : 'mcp.oauth.authorize.errors.invalid_redirect_uri',
       ], Response::HTTP_BAD_REQUEST, 'mcp.oauth.authorize.title', true)));
@@ -179,7 +179,7 @@ final class OAuthAuthorizeController extends AbstractAdminController
   {
     $client = $authorizationRequest->client;
 
-    return self::secure($this->renderPage(new AdminView('mcp-oauth-authorize', self::TEMPLATE, [
+    return $this->secure($this->renderPage(new AdminView('mcp-oauth-authorize', self::TEMPLATE, [
       'heading' => 'mcp.oauth.authorize.title',
       'error' => null,
       'client_name' => $client->getClientName(),
@@ -201,7 +201,7 @@ final class OAuthAuthorizeController extends AbstractAdminController
    *
    * @return Response
    */
-  private static function secure(Response $response): Response
+  private function secure(Response $response): Response
   {
     $response->headers->set('Cache-Control', 'no-store, private');
     $response->headers->set('Pragma', 'no-cache');

@@ -233,7 +233,7 @@ final class ToolRegistry implements ResetInterface
     $entry = $this->index()[$name];
     if ($entry instanceof McpToolInterface)
     {
-      return $this->authorizationChecker->isGranted($entry->getRequiredRole()) ? self::register($entry) : null;
+      return $this->authorizationChecker->isGranted($entry->getRequiredRole()) ? $this->register($entry) : null;
     }
     [$definition, $action] = $entry;
     if (!\array_key_exists($definition->getName(), $this->contexts))
@@ -252,7 +252,7 @@ final class ToolRegistry implements ResetInterface
    *
    * @return RegisteredTool
    */
-  private static function register(McpToolInterface $tool): RegisteredTool
+  private function register(McpToolInterface $tool): RegisteredTool
   {
     return new RegisteredTool(
       new Tool($tool->getName(), null, $tool->getInputSchema(), $tool->getDescription(), null),

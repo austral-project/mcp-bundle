@@ -69,10 +69,10 @@ final class TokenController
     }
     catch (OAuthException $exception)
     {
-      return self::json($exception->toArray(), $exception->getStatus());
+      return $this->json($exception->toArray(), $exception->getStatus());
     }
 
-    return self::json($response);
+    return $this->json($response);
   }
 
   /**
@@ -92,7 +92,7 @@ final class TokenController
     }
     catch (OAuthException $exception)
     {
-      return self::json($exception->toArray(), $exception->getStatus());
+      return $this->json($exception->toArray(), $exception->getStatus());
     }
 
     return new Response('', Response::HTTP_OK, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
@@ -140,7 +140,7 @@ final class TokenController
    *
    * @return JsonResponse
    */
-  private static function json(array $data, int $status = Response::HTTP_OK): JsonResponse
+  private function json(array $data, int $status = Response::HTTP_OK): JsonResponse
   {
     return new JsonResponse($data, $status, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
   }

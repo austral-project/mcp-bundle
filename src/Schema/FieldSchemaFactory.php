@@ -110,8 +110,8 @@ final class FieldSchemaFactory
    */
   private function exposedField(McpModuleDefinition $definition, Field $field, FormInterface $form): ?ExposedField
   {
-    $types = self::types($form);
-    $kind = self::kind($field, $form, $types);
+    $types = $this->types($form);
+    $kind = $this->kind($field, $form, $types);
     if (null === $kind)
     {
       return null;
@@ -148,7 +148,7 @@ final class FieldSchemaFactory
       $schema['description'] = $description;
     }
 
-    return new ExposedField($field->getName(), $kind, $schema, $multiple, ExposedField::KIND_HTML === $kind ? self::tagStyles($field) : []);
+    return new ExposedField($field->getName(), $kind, $schema, $multiple, ExposedField::KIND_HTML === $kind ? $this->tagStyles($field) : []);
   }
 
   /**
@@ -161,7 +161,7 @@ final class FieldSchemaFactory
    *
    * @return string|null One of the KIND_ constants of ExposedField, null when the field cannot be sent as JSON
    */
-  private static function kind(Field $field, FormInterface $form, array $types): ?string
+  private function kind(Field $field, FormInterface $form, array $types): ?string
   {
     return match (true)
     {
@@ -200,7 +200,7 @@ final class FieldSchemaFactory
         return [['type' => $kind], []];
 
       case ExposedField::KIND_DATE:
-        return [['type' => 'string'], [$this->translator->trans('mcp.fields.format', ['%format%' => self::dateFormat($form, $types)])]];
+        return [['type' => 'string'], [$this->translator->trans('mcp.fields.format', ['%format%' => $this->dateFormat($form, $types)])]];
 
       case ExposedField::KIND_ENTITY:
         $class = $config->getOption('class');
@@ -237,7 +237,7 @@ final class FieldSchemaFactory
    *
    * @return array<string, mixed> Tags => CSS properties (option wysiwyg_options.tagStyles)
    */
-  private static function tagStyles(Field $field): array
+  private function tagStyles(Field $field): array
   {
     $options = $field->getOption('wysiwyg_options');
 
@@ -260,7 +260,7 @@ final class FieldSchemaFactory
     {
       if (\is_string($text) && '' !== $text)
       {
-        $descriptions[] = self::sentence(strip_tags($this->translator->trans($text)));
+        $descriptions[] = $this->sentence(strip_tags($this->translator->trans($text)));
       }
     }
 
@@ -299,7 +299,7 @@ final class FieldSchemaFactory
    *
    * @return string
    */
-  private static function dateFormat(FormInterface $form, array $types): string
+  private function dateFormat(FormInterface $form, array $types): string
   {
     $config = $form->getConfig();
     if (isset($types[TimeType::class]))
@@ -323,7 +323,7 @@ final class FieldSchemaFactory
    *
    * @return array<string, true>
    */
-  private static function types(FormInterface $form): array
+  private function types(FormInterface $form): array
   {
     $types = [];
     for ($type = $form->getConfig()->getType(); null !== $type; $type = $type->getParent())
@@ -341,7 +341,7 @@ final class FieldSchemaFactory
    *
    * @return string
    */
-  private static function sentence(string $text): string
+  private function sentence(string $text): string
   {
     $text = trim($text);
 

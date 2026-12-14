@@ -134,7 +134,7 @@ final class WysiwygSanitizer
     $properties = self::properties($tagStyles);
     $key = hash('xxh128', serialize($properties));
 
-    return ($this->sanitizers[$key] ??= self::create($properties))->sanitize(self::dropElements($html));
+    return ($this->sanitizers[$key] ??= $this->create($properties))->sanitize($this->dropElements($html));
   }
 
   /**
@@ -149,10 +149,10 @@ final class WysiwygSanitizer
    *
    * @throws McpToolException when PCRE fails (limits) or when a removal makes a new script or style
    */
-  private static function dropElements(string $html): string
+  private function dropElements(string $html): string
   {
-    $dropped = self::replace($html);
-    if ($dropped !== $html && self::replace($dropped) !== $dropped)
+    $dropped = $this->replace($html);
+    if ($dropped !== $html && $this->replace($dropped) !== $dropped)
     {
       throw new McpToolException('mcp.errors.html_invalid');
     }
@@ -171,7 +171,7 @@ final class WysiwygSanitizer
    *
    * @throws McpToolException when PCRE fails (backtrack limit, JIT stack...): the HTML is never let through uncleaned
    */
-  private static function replace(string $html): string
+  private function replace(string $html): string
   {
     $replaced = preg_replace_callback(self::DROPPED_ELEMENTS, static fn (array $match): string => '' !== ($match[1] ?? '') ? '' : $match[0], $html);
     if (null === $replaced)
@@ -224,7 +224,7 @@ final class WysiwygSanitizer
    *
    * @return HtmlSanitizer
    */
-  private static function create(array $properties): HtmlSanitizer
+  private function create(array $properties): HtmlSanitizer
   {
     $config = new HtmlSanitizerConfig()
       ->defaultAction(HtmlSanitizerAction::Block)

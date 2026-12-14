@@ -80,26 +80,26 @@ final class CallToolRequestHandler implements RequestHandlerInterface
       {
         return Error::forInvalidParams($this->translator->trans('mcp.errors.unknown_tool', ['%tool%' => $request->name]), $request->getId());
       }
-      $errors = $this->validator->validateAgainstJsonSchema(self::toJson($request->arguments), $tool->getDefinition()->inputSchema);
+      $errors = $this->validator->validateAgainstJsonSchema($this->toJson($request->arguments), $tool->getDefinition()->inputSchema);
       if ([] !== $errors)
       {
         return Error::forInvalidParams($this->translator->trans('mcp.errors.arguments', ['%tool%' => $request->name]), $request->getId(), ['validation_errors' => $errors]);
       }
 
-      $result = $tool->execute(self::toArray($request->arguments));
+      $result = $tool->execute($this->toArray($request->arguments));
       if (\is_string($result))
       {
         return new Response($request->getId(), new CallToolResult([new TextContent($result)]));
       }
 
-      return new Response($request->getId(), new CallToolResult([new TextContent(self::encode($result))], structuredContent: $result));
+      return new Response($request->getId(), new CallToolResult([new TextContent($this->encode($result))], structuredContent: $result));
     }
     catch (McpToolException $exception)
     {
       $content = [new TextContent($this->translator->trans($exception->getMessageKey(), $exception->getParameters()))];
       if ([] !== $exception->getDetails())
       {
-        $content[] = new TextContent(self::encode($exception->getDetails()));
+        $content[] = new TextContent($this->encode($exception->getDetails()));
       }
 
       return new Response($request->getId(), CallToolResult::error($content));
@@ -119,7 +119,7 @@ final class CallToolRequestHandler implements RequestHandlerInterface
    *
    * @return string JSON
    */
-  private static function encode(array $value): string
+  private function encode(array $value): string
   {
     return json_encode($value, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR);
   }
@@ -132,7 +132,7 @@ final class CallToolRequestHandler implements RequestHandlerInterface
    *
    * @return mixed
    */
-  private static function toJson(array $arguments): mixed
+  private function toJson(array $arguments): mixed
   {
     return json_decode(json_encode((object) $arguments, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION), false, 512, \JSON_THROW_ON_ERROR);
   }
@@ -145,7 +145,7 @@ final class CallToolRequestHandler implements RequestHandlerInterface
    *
    * @return array<string, mixed>
    */
-  private static function toArray(array $arguments): array
+  private function toArray(array $arguments): array
   {
     $array = json_decode(json_encode((object) $arguments, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION), true, 512, \JSON_THROW_ON_ERROR);
 

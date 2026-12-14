@@ -117,7 +117,7 @@ final class ClientRegistrar
       throw new \LogicException(\sprintf('The OAuth client entity must implement %s.', McpOAuthClientInterface::class));
     }
     $client->setClientId($this->generator->clientId())
-      ->setClientName(self::name($metadata['client_name'] ?? null))
+      ->setClientName($this->name($metadata['client_name'] ?? null))
       ->setRedirectUris($redirectUris)
       ->setGrantTypes($grantTypes)
       ->setSource(McpOAuthClientInterface::SOURCE_DCR)
@@ -181,7 +181,7 @@ final class ClientRegistrar
    *
    * @throws OAuthException invalid_client_metadata
    */
-  private static function name(mixed $name): ?string
+  private function name(mixed $name): ?string
   {
     if (null === $name)
     {

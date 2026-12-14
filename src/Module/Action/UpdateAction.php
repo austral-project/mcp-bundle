@@ -161,7 +161,7 @@ final class UpdateAction
       throw new McpToolException('mcp.errors.nothing_to_update');
     }
 
-    $result = $this->formHandler->process($form, self::submission($context->getRequest(), $form, $data), function (FormInterface $form) use ($context, $object, $language): void {
+    $result = $this->formHandler->process($form, $this->submission($context->getRequest(), $form, $data), function (FormInterface $form) use ($context, $object, $language): void {
       if (null !== $language)
       {
         try
@@ -187,7 +187,7 @@ final class UpdateAction
       {
         $context->getModule()->getEntityManager()->refresh($object);
       }
-      throw new McpToolException('mcp.errors.invalid', [], ['errors' => self::errors($form)]);
+      throw new McpToolException('mcp.errors.invalid', [], ['errors' => $this->errors($form)]);
     }
     if (!$result->isSaved())
     {
@@ -213,7 +213,7 @@ final class UpdateAction
    *
    * @return Request
    */
-  private static function submission(Request $request, FormInterface $form, array $data): Request
+  private function submission(Request $request, FormInterface $form, array $data): Request
   {
     $submission = $request->duplicate([], [$form->getName() => $data], null, null, []);
     $submission->setMethod(ModuleEntities::FORM_METHOD);
@@ -229,7 +229,7 @@ final class UpdateAction
    *
    * @return array<string, list<string>>
    */
-  private static function errors(FormInterface $form): array
+  private function errors(FormInterface $form): array
   {
     $errors = [];
     foreach ($form->getErrors(true) as $error)

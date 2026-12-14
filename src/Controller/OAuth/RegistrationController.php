@@ -77,7 +77,7 @@ final class RegistrationController
     if (!$limit->isAccepted())
     {
       $exception = new OAuthException(OAuthException::TEMPORARILY_UNAVAILABLE, 'Too many registrations: try again later.', Response::HTTP_TOO_MANY_REQUESTS);
-      $response = self::error($exception);
+      $response = $this->error($exception);
       $response->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
 
       return $response;
@@ -95,7 +95,7 @@ final class RegistrationController
     }
     catch (OAuthException $exception)
     {
-      return self::error($exception);
+      return $this->error($exception);
     }
 
     return new JsonResponse(ClientRegistrar::response($client), Response::HTTP_CREATED, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
@@ -126,7 +126,7 @@ final class RegistrationController
    *
    * @return JsonResponse
    */
-  private static function error(OAuthException $exception): JsonResponse
+  private function error(OAuthException $exception): JsonResponse
   {
     return new JsonResponse($exception->toArray(), $exception->getStatus(), ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
   }
