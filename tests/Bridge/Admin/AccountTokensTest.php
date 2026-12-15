@@ -76,6 +76,8 @@ final class AccountTokensTest extends McpTestCase
     self::assertResponseIsSuccessful();
     // The form of the account is still there, and no form is in another form
     self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']"));
+    self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']//section[contains(concat(' ', normalize-space(@class), ' '), ' austral-mcp-tokens ')]"), 'The block in the form of the account (block form_main).');
+    self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']/following-sibling::form[@id='austral-mcp-token-create']"), 'The forms of the tokens after the form of the account (block form_after).');
     self::assertCount(0, $crawler->filterXPath('//form//form'));
     $create = $crawler->filterXPath("//form[@id='austral-mcp-token-create']");
     self::assertCount(1, $create);
