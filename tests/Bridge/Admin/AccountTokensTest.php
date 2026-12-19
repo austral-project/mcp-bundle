@@ -88,6 +88,14 @@ final class AccountTokensTest extends McpTestCase
     self::assertCount(1, $crawler->filterXPath("//input[@name='name'][@form='austral-mcp-token-create'][@maxlength='100'][@required]"));
     self::assertCount(1, $crawler->filterXPath("//input[@name='days'][@form='austral-mcp-token-create'][@max='".AccessTokenIssuer::MAX_DAYS."'][@value='".AccessTokenIssuer::DEFAULT_DAYS."']"));
     self::assertCount(1, $crawler->filterXPath("//button[@type='submit'][@form='austral-mcp-token-create']"));
+    // The buttons - / + of the days: labels translated by design-bundle (form.number.*), linked to the input
+    foreach (['subtract', 'add'] as $button)
+    {
+      $element = $crawler->filterXPath("//button[@data-number-{$button}][@aria-controls='austral-mcp-token-days']");
+      self::assertCount(1, $element, "The button {$button} of the days.");
+      self::assertNotSame('', (string) $element->attr('title'));
+      self::assertStringNotContainsString('form.number.', (string) $element->attr('title'), 'A translated label, not its key.');
+    }
     self::assertCount(1, $crawler->filterXPath("//button[@type='submit'][starts-with(@form, 'austral-mcp-token-revoke-')][".self::hasClass('color-tertiary').']'));
     // No inline script nor style in the block
     self::assertCount(0, $crawler->filterXPath('//section['.self::hasClass('austral-mcp-tokens').']//*[self::script or self::style or @style]'));

@@ -50,4 +50,5 @@ First version of `austral/mcp-bundle`: the MCP server of the site, the AI of the
 
 ### Fixed
 
+- « My account »: the labels of the buttons − / + of the duration of a token are translated (`form.number.subtract` / `form.number.add` of design-bundle) instead of English texts, and the buttons are linked to the input (`aria-controls`)
 - The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled in the configuration and right `edit` of the admin module): the AI is no longer sent to a tool that does not exist (e.g. a module of logs without the right `edit`). The sentence is now the translation key `mcp.tools.list.description_get` (en, fr), removed from `mcp.tools.list.description`.

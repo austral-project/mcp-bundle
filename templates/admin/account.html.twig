@@ -78,12 +78,12 @@
             </ul>
           </twig:block>
           <twig:block name="before">
-            <twig:Austral:Button htmlTag="button" type="button" hideEntitled="{{ true }}" size="sm" theme="link" entitled="Decrease the value" data-number-subtract="">
+            <twig:Austral:Button htmlTag="button" type="button" hideEntitled="{{ true }}" size="sm" theme="link" entitled="{{ 'form.number.subtract'|trans({}, 'austral') }}" aria-controls="austral-mcp-token-days" data-number-subtract="">
               <twig:block name="picto"><twig:Austral:Picto name="austral-picto/minus"/></twig:block>
             </twig:Austral:Button>
           </twig:block>
           <twig:block name="after">
-            <twig:Austral:Button htmlTag="button" type="button" hideEntitled="{{ true }}" size="sm" theme="link" entitled="Increase the value" data-number-add="">
+            <twig:Austral:Button htmlTag="button" type="button" hideEntitled="{{ true }}" size="sm" theme="link" entitled="{{ 'form.number.add'|trans({}, 'austral') }}" aria-controls="austral-mcp-token-days" data-number-add="">
               <twig:block name="picto"><twig:Austral:Picto name="austral-picto/plus"/></twig:block>
             </twig:Austral:Button>
           </twig:block>
