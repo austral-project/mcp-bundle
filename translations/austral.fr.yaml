@@ -37,6 +37,8 @@ mcp:
       create:                                   "Créer un jeton"
       revoke:                                   "Révoquer"
       revoke_confirm:                           "Révoquer le jeton « %name% » ? L'IA qui l'utilise n'aura plus accès au site."
+      delete:                                   "Supprimer"
+      delete_confirm:                           "Supprimer le jeton « %name% » ? Il disparaît de la liste."
       none:                                     "Vous n'avez aucun jeton MCP."
       never:                                    "Jamais"
     created:
@@ -53,6 +55,7 @@ mcp:
       back:                                     "Retour à mon compte"
     flash:
       revoked:                                  "Le jeton MCP est révoqué."
+      deleted:                                  "Le jeton MCP est supprimé."
       invalid_name:                             "Le jeton MCP n'a pas été créé : son nom est obligatoire (100 caractères au maximum)."
       invalid_days:                             "Le jeton MCP n'a pas été créé : sa durée n'est pas valide."
   oauth:

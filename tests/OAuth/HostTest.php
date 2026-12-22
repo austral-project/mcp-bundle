@@ -101,7 +101,7 @@ final class HostTest extends OAuthTestCase
     {
       self::assertSame('mcp.example.com', $routes->get($name)?->getHost(), $name);
     }
-    foreach (['austral_mcp_admin_token_create', 'austral_mcp_admin_token_revoke', 'austral_mcp_oauth_authorize', 'austral_mcp_admin_application_revoke'] as $name)
+    foreach (['austral_mcp_admin_token_create', 'austral_mcp_admin_token_revoke', 'austral_mcp_admin_token_delete', 'austral_mcp_oauth_authorize', 'austral_mcp_admin_application_revoke'] as $name)
     {
       self::assertSame('admin.example.com', $routes->get($name)?->getHost(), $name);
     }

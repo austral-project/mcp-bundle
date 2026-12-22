@@ -10,11 +10,11 @@
 # name_max_length, date_format, applications (the OAuth authorizations of the user of the session: id, name, hosts,
 # scopes, createdAt, lastUsedAt, revokedAt, state; null when OAuth is disabled: no block "Connected applications").
 #
-# The block is in the main column (block form_main), so in the form of the account: its fields and buttons belong
+# The block is after the fieldsets of the account (block form_fieldsets), so in the form of the account: its fields and buttons belong
 # to the forms of the tokens with their attribute "form", and these forms (POST, CSRF token of the admin) are after
 # the form (block form_after), outside of the form of the account (a form is never in a form). The revocation is
 # confirmed by the confirmation modal of the layout (data-confirm on its form). Never the token nor its hash: only
-# its prefix. The
+# its prefix. Each token is a collapsible card, closed: its name and its state in the header; a revoked token can be deleted, with a confirmation too. The
 # connected applications are revoked the same way. The name of an application is given by the application itself.
 # Override it in templates/bundles/AustralMcpBundle/admin/account.html.twig.
 #}
@@ -32,6 +32,12 @@
       <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
     </form>
   {%- endfor -%}
+  {%- for token in austral_mcp_tokens.tokens|filter(token => token.state == 'revoked') -%}
+    <form id="austral-mcp-token-delete-{{ token.id }}" method="post" action="{{ path('austral_mcp_admin_token_delete', {id: token.id}) }}" hidden
+      data-confirm="{{ 'mcp.tokens.account.delete_confirm'|trans({'%name%': token.name}) }}" data-confirm-yes="{{ 'confirm.yes'|trans }}" data-confirm-no="{{ 'confirm.no'|trans }}" data-confirm-color="tertiary">
+      <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+    </form>
+  {%- endfor -%}
   {%- for application in austral_mcp_tokens.applications ?? [] -%}
     {%- if application.state != 'revoked' -%}
       <form id="austral-mcp-application-revoke-{{ application.id }}" method="post" action="{{ path('austral_mcp_admin_application_revoke', {id: application.id}) }}" hidden
@@ -42,7 +48,7 @@
   {%- endfor -%}
 {%- endblock -%}
 
-{%- block form_main -%}
+{%- block form_fieldsets -%}
   {{- parent() -}}
   {%- set date_format = austral_mcp_tokens.date_format -%}
   {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
@@ -50,7 +56,7 @@
     <twig:Austral:Form:Fieldset id="austral-mcp-tokens" name="mcp-tokens" label="{{ 'mcp.tokens.account.title'|trans({}, 'austral')|e }}">
       <twig:block name="content">
         <li class="austral-mcp-tokens-help">
-          <twig:Austral:Text value="{{ 'mcp.tokens.account.help'|trans({}, 'austral')|e }}"/>
+          <twig:Austral:Text size="sm" value="{{ 'mcp.tokens.account.help'|trans({}, 'austral')|e }}"/>
         </li>
         <twig:Austral:Form:Row tag="li" typeField="text" name="austral-mcp-token-name" labelPosition="external" required="{{ true }}">
           <twig:block name="label_external">
@@ -96,22 +102,27 @@
         <li class="austral-mcp-tokens-list">
           {%- for token in austral_mcp_tokens.tokens -%}
             {%- set status = {active: 'success', expired: 'warning', revoked: 'error'}[token.state] -%}
-            <div class="austral-mcp-token pdb50 austral-mcp-token--{{ token.state }}">
-              <twig:Austral:Details  class="pdb10" title="{{ token.name }}" items="{{ [
-                {label: 'mcp.tokens.fields.state'|trans({}, 'austral'), status: status, statusLabel: ('mcp.tokens.states.' ~ token.state)|trans({}, 'austral')},
-                {label: 'mcp.tokens.fields.prefix'|trans({}, 'austral'), value: token.prefix ~ '…'},
-                {label: 'mcp.tokens.fields.createdAt'|trans({}, 'austral'), value: token.createdAt|date(date_format)},
-                {label: 'mcp.tokens.fields.expiresAt'|trans({}, 'austral'), value: token.expiresAt|date(date_format)},
-                {label: 'mcp.tokens.fields.lastUsedAt'|trans({}, 'austral'), value: token.lastUsedAt ? token.lastUsedAt|date(date_format) : 'mcp.tokens.account.never'|trans({}, 'austral')},
-              ]|merge(token.revokedAt ? [{label: 'mcp.tokens.fields.revokedAt'|trans({}, 'austral'), value: token.revokedAt|date(date_format)}] : []) }}"/>
-              {%- if token.state != 'revoked' -%}
-                <twig:Austral:Button  full="{{ true }}" htmlTag="button" type="submit" form="austral-mcp-token-revoke-{{ token.id }}" entitled="{{ 'mcp.tokens.account.revoke'|trans({}, 'austral') }}" theme="outline" color="tertiary" size="sm" pictoLoad="{{ false }}" class="austral-mcp-token-revoke">
-                  <twig:block name="picto"><twig:Austral:Picto name="austral-picto/trash"/></twig:block>
-                </twig:Austral:Button>
-              {%- endif -%}
+            <div class="austral-mcp-token pdb10 austral-mcp-token--{{ token.state }}">
+              <twig:Austral:Card id="austral-mcp-token-{{ token.id }}" title="{{ token.name }}" collapsible="{{ true }}" open="{{ false }}">
+                <twig:block name="actions">
+                  <twig:Austral:Status status="{{ status }}" value="{{ ('mcp.tokens.states.' ~ token.state)|trans({}, 'austral') }}"/>
+                </twig:block>
+                <twig:block name="content">
+                  <twig:Austral:Details items="{{ [
+                    {label: 'mcp.tokens.fields.prefix'|trans({}, 'austral'), value: token.prefix ~ '…'},
+                    {label: 'mcp.tokens.fields.createdAt'|trans({}, 'austral'), value: token.createdAt|date(date_format)},
+                    {label: 'mcp.tokens.fields.expiresAt'|trans({}, 'austral'), value: token.expiresAt|date(date_format)},
+                    {label: 'mcp.tokens.fields.lastUsedAt'|trans({}, 'austral'), value: token.lastUsedAt ? token.lastUsedAt|date(date_format) : 'mcp.tokens.account.never'|trans({}, 'austral')},
+                  ]|merge(token.revokedAt ? [{label: 'mcp.tokens.fields.revokedAt'|trans({}, 'austral'), value: token.revokedAt|date(date_format)}] : []) }}"/>
+                  {%- set action = token.state == 'revoked' ? 'delete' : 'revoke' -%}
+                  <twig:Austral:Button full="{{ true }}" htmlTag="button" type="submit" form="austral-mcp-token-{{ action }}-{{ token.id }}" entitled="{{ ('mcp.tokens.account.' ~ action)|trans({}, 'austral') }}" theme="outline" color="tertiary" size="sm" pictoLoad="{{ false }}" class="austral-mcp-token-{{ action }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/trash"/></twig:block>
+                  </twig:Austral:Button>
+                </twig:block>
+              </twig:Austral:Card>
             </div>
           {%- else -%}
-            <twig:Austral:Text value="{{ 'mcp.tokens.account.none'|trans({}, 'austral')|e }}"/>
+            <twig:Austral:Text size="sm" value="{{ 'mcp.tokens.account.none'|trans({}, 'austral')|e }}"/>
           {%- endfor -%}
         </li>
       </twig:block>
@@ -122,7 +133,7 @@
       <twig:Austral:Form:Fieldset id="austral-mcp-applications" name="mcp-applications" label="{{ 'mcp.oauth.applications.title'|trans({}, 'austral')|e }}">
         <twig:block name="content">
           <li class="austral-mcp-applications-help">
-            <twig:Austral:Text value="{{ 'mcp.oauth.applications.help'|trans({}, 'austral')|e }}"/>
+            <twig:Austral:Text size="sm" value="{{ 'mcp.oauth.applications.help'|trans({}, 'austral')|e }}"/>
           </li>
           <li class="austral-mcp-applications-list">
             {%- for application in austral_mcp_tokens.applications -%}
@@ -141,7 +152,7 @@
                 {%- endif -%}
               </div>
             {%- else -%}
-              <twig:Austral:Text value="{{ 'mcp.oauth.applications.none'|trans({}, 'austral')|e }}"/>
+              <twig:Austral:Text size="sm" value="{{ 'mcp.oauth.applications.none'|trans({}, 'austral')|e }}"/>
             {%- endfor -%}
           </li>
         </twig:block>

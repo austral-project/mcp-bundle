@@ -304,7 +304,7 @@ Each user of the admin manages his own tokens in **My account** (`/me` of admin-
 - **Create a token**: a name (1 to 100 characters) and a duration in days (90 by default, 365 at most, the same rules as `austral:mcp:token:create`). The token is shown **once**, in the response of the form itself, with the URL of the MCP server and the command of Claude Code to copy; it is never stored, nor kept in the session or in a flash message, and the page is sent with `Cache-Control: no-store`;
 - **Revoke**: the token is refused from the next request and stays in the list as revoked. A user revokes his own tokens only.
 
-The forms are sent with `POST` and the CSRF token of the admin to the routes `austral_mcp_admin_token_create` (`<admin path>/me/mcp-tokens`) and `austral_mcp_admin_token_revoke` (`<admin path>/me/mcp-tokens/{id}/revoke`) of `config/routes.yaml`, behind the firewall of the admin.
+The forms are sent with `POST` and the CSRF token of the admin to the routes `austral_mcp_admin_token_create` (`<admin path>/me/mcp-tokens`), `austral_mcp_admin_token_revoke` (`<admin path>/me/mcp-tokens/{id}/revoke`) and `austral_mcp_admin_token_delete` (`<admin path>/me/mcp-tokens/{id}/delete`, a revoked token only) of `config/routes.yaml`, behind the firewall of the admin.
 
 The module **MCP > MCP tokens** (`mcp/tokens`, role `ROLE_MCP_TOKENS`) lists the tokens of every user, **read only**: no creation, no change, no revocation, never the token nor its hash. Its role is not given to any group by default: only a root user sees it, until a root user gives the role to a group. The application changes or disables it as any module:
 

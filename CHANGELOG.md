@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- "My account": the block of the tokens uses the blocks `form_main` and `form_after` of the form page of admin-bundle (it overrode `content` and `body`).
+- "My account": each token is a collapsible `Austral:Card`, closed, its name and its state in the header; a revoked token can be deleted (`AccountTokenController::delete()`, route `austral_mcp_admin_token_delete`, `POST` and the CSRF token of the admin)
+- "My account": the blocks of the tokens and of the connected applications are with the fieldsets of the account, in the container of its fields (`#form`): they use the blocks `form_fieldsets` and `form_after` of the form page of admin-bundle (it overrode `content` and `body`).
 - Page of a created token: the back button to my account is in the place of the picto of the headband (`backUrl` / `backLabel` of `Austral:Headband`, design-bundle), no longer in its actions
 
 First version of `austral/mcp-bundle`: the MCP server of the site, the AI of the user reads and changes the content through the modules of the admin, with the same rights.

@@ -37,6 +37,8 @@ mcp:
       create:                                   "Create a token"
       revoke:                                   "Revoke"
       revoke_confirm:                           "Revoke the token \"%name%\"? The AI that uses it will no longer have access."
+      delete:                                   "Delete"
+      delete_confirm:                           "Delete the token \"%name%\"? It disappears from the list."
       none:                                     "You have no MCP token."
       never:                                    "Never"
     created:
@@ -53,6 +55,7 @@ mcp:
       back:                                     "Back to my account"
     flash:
       revoked:                                  "The MCP token is revoked."
+      deleted:                                  "The MCP token is deleted."
       invalid_name:                             "The MCP token was not created: its name is required (100 characters at most)."
       invalid_days:                             "The MCP token was not created: its duration is not valid."
   oauth:

@@ -47,6 +47,7 @@ use Twig\Environment;
  *     number of days goes back to "my account" with an error.
  *   - revoke: revokes a token of the user; the token of another user is not found (404), whatever the roles of the
  *     user of the session.
+ *   - delete: deletes a revoked token of the user, no longer in the lists; a token not revoked is not found.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -55,6 +56,8 @@ final class AccountTokenController extends AbstractAdminController
   public const string ROUTE_CREATE = 'austral_mcp_admin_token_create';
 
   public const string ROUTE_REVOKE = 'austral_mcp_admin_token_revoke';
+
+  public const string ROUTE_DELETE = 'austral_mcp_admin_token_delete';
 
   /**
    * Route of the MCP server (config/routes.yaml).
@@ -157,16 +160,50 @@ final class AccountTokenController extends AbstractAdminController
   {
     $user = $this->user();
     $this->csrf->check($request);
-
-    $token = $this->tokens->retrieveById($id);
-    // The token of another user is not found, as an unknown token
-    if (!$token instanceof McpAccessTokenInterface || (string) $token->getUser()->getId() !== (string) $user->getId())
-    {
-      throw new NotFoundHttpException('No access token with this id.');
-    }
-    $this->issuer->revoke($token);
+    $this->issuer->revoke($this->token($user, $id) ?? throw new NotFoundHttpException('No access token with this id.'));
 
     return $this->backToAccount($request, 'success', 'mcp.tokens.flash.revoked');
+  }
+
+  /**
+   * delete
+   * Deletes a revoked token of the user of the session.
+   *
+   * @param Request $request
+   * @param string  $id
+   *
+   * @return Response
+   *
+   * @throws AccessDeniedHttpException without an Austral user or a valid CSRF token
+   * @throws NotFoundHttpException     when the user of the session has no revoked token with this id
+   */
+  public function delete(Request $request, string $id): Response
+  {
+    $user = $this->user();
+    $this->csrf->check($request);
+    $token = $this->token($user, $id);
+    if (null === $token?->getRevokedAt())
+    {
+      throw new NotFoundHttpException('No revoked access token with this id.');
+    }
+    $this->tokens->delete($token);
+
+    return $this->backToAccount($request, 'success', 'mcp.tokens.flash.deleted');
+  }
+
+  /**
+   * token
+   *
+   * @param UserInterface $user
+   * @param string        $id
+   *
+   * @return McpAccessTokenInterface|null Null for the token of another user, as for an unknown token
+   */
+  private function token(UserInterface $user, string $id): ?McpAccessTokenInterface
+  {
+    $token = $this->tokens->retrieveById($id);
+
+    return $token instanceof McpAccessTokenInterface && (string) $token->getUser()->getId() === (string) $user->getId() ? $token : null;
   }
 
   /**

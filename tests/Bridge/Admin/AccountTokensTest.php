@@ -54,6 +54,17 @@ final class AccountTokensTest extends McpTestCase
     self::assertStringContainsString('Old Mistral', $block->text());
     self::assertStringContainsString($mineEntity->getTokenPrefix().'…', $block->text());
     self::assertStringNotContainsString('Claude of root', $html);
+    // The name and the state in the header of the card, the rest in its closed body
+    $card = $crawler->filterXPath("//*[@id='austral-mcp-token-{$mineEntity->getId()}'][@data-collapse]");
+    self::assertCount(1, $card);
+    self::assertCount(1, $card->filterXPath("descendant::button[@type='button'][@aria-expanded='false'][@aria-controls='austral-mcp-token-{$mineEntity->getId()}-body']"));
+    $body = $crawler->filterXPath("//*[@id='austral-mcp-token-{$mineEntity->getId()}-body']");
+    self::assertStringContainsString($mineEntity->getTokenPrefix().'…', $body->text());
+    foreach (['Claude of the editor', 'Active'] as $text)
+    {
+      self::assertStringContainsString($text, $card->text());
+      self::assertStringNotContainsString($text, $body->text());
+    }
     // A revocation form for the active token only, none for the revoked one nor for the token of another user
     self::assertCount(1, $crawler->filterXPath("//form[@id='austral-mcp-token-revoke-{$mineEntity->getId()}'][@method='post']//input[@name='_token']"));
     self::assertCount(0, $crawler->filterXPath("//form[@id='austral-mcp-token-revoke-{$revoked->getId()}']"));
@@ -76,7 +87,7 @@ final class AccountTokensTest extends McpTestCase
     self::assertResponseIsSuccessful();
     // The form of the account is still there, and no form is in another form
     self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']"));
-    self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']//section[contains(concat(' ', normalize-space(@class), ' '), ' austral-mcp-tokens ')]"), 'The block in the form of the account (block form_main).');
+    self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']//div[@id='form']/section[contains(concat(' ', normalize-space(@class), ' '), ' austral-mcp-tokens ')]"), 'The block with the fieldsets of the account (block form_fieldsets).');
     self::assertCount(1, $crawler->filterXPath("//form[@id='austral-admin-form']/following-sibling::form[@id='austral-mcp-token-create']"), 'The forms of the tokens after the form of the account (block form_after).');
     self::assertCount(0, $crawler->filterXPath('//form//form'));
     $create = $crawler->filterXPath("//form[@id='austral-mcp-token-create']");
@@ -261,6 +272,59 @@ final class AccountTokensTest extends McpTestCase
     self::assertResponseStatusCodeSame(405);
 
     self::assertNull($this->token($token)->getRevokedAt());
+  }
+
+  public function testIDeleteMyRevokedToken(): void
+  {
+    [, $token] = $this->accessToken('editor', revokedAt: '-1 day');
+    [, $active] = $this->accessToken('editor', name: 'Active');
+    $this->client->loginUser($this->findUser('editor'), 'austral_admin');
+
+    $crawler = $this->client->request('GET', self::ACCOUNT);
+    self::assertCount(1, $crawler->filterXPath("//button[@type='submit'][@form='austral-mcp-token-delete-{$token->getId()}']"));
+    self::assertCount(0, $crawler->filterXPath("//form[@id='austral-mcp-token-delete-{$active->getId()}']"), 'An active token is revoked first.');
+    $form = $crawler->filterXPath("//form[@id='austral-mcp-token-delete-{$token->getId()}'][@data-confirm]");
+    self::assertSame($this->deleteUrl($token), $form->attr('action'));
+    $this->client->submit($form->form());
+
+    self::assertResponseRedirects(self::ACCOUNT, 303);
+    self::assertCount(1, $this->tokens());
+    self::assertNull($this->token($active)->getRevokedAt());
+    $this->client->followRedirect();
+    self::assertStringContainsString('The MCP token is deleted.', (string) $this->client->getResponse()->getContent());
+  }
+
+  public function testOnlyMyRevokedTokensAreDeleted(): void
+  {
+    [, $other] = $this->accessToken('editor', revokedAt: '-1 day');
+    [, $active] = $this->accessToken('root');
+    [, $revoked] = $this->accessToken('root', revokedAt: '-1 day');
+    $this->client->loginUser($this->findUser('root'), 'austral_admin');
+    $csrf = $this->csrfToken();
+
+    foreach ([$other, $active] as $token)
+    {
+      $this->client->request('POST', $this->deleteUrl($token), ['_token' => $csrf]);
+      self::assertResponseStatusCodeSame(404);
+    }
+    $this->client->request('POST', $this->deleteUrl($revoked));
+    self::assertResponseStatusCodeSame(403);
+    $this->client->request('GET', $this->deleteUrl($revoked));
+    self::assertResponseStatusCodeSame(405);
+
+    self::assertCount(3, $this->tokens());
+  }
+
+  /**
+   * deleteUrl
+   *
+   * @param McpAccessToken $token
+   *
+   * @return string
+   */
+  private function deleteUrl(McpAccessToken $token): string
+  {
+    return "/austral-admin/me/mcp-tokens/{$token->getId()}/delete";
   }
 
   /**
