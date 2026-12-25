@@ -101,7 +101,8 @@ final class OAuthAuthorizationAdmin extends Admin
       ]))
       ->add(new ValueColumn('scopes', [
         'label' => 'mcp.oauth.applications.fields.scopes',
-        'getter' => static fn (McpOAuthAuthorizationInterface $authorization): string => Scope::format($authorization->getScopes()),
+        'getter' => static fn (McpOAuthAuthorizationInterface $authorization): string => 'mcp.oauth.applications.rights.'.(Scope::grants($authorization->getScopes(), Scope::WRITE) ? 'write' : 'read'),
+        'translate_value' => true,
       ]))
       ->add(new DateColumn('createdAt', ['label' => 'mcp.oauth.applications.fields.createdAt', 'date_format' => AccessTokenAdmin::DATE_FORMAT]))
       ->add(new DateColumn('lastUsedAt', ['label' => 'mcp.oauth.applications.fields.lastUsedAt', 'date_format' => AccessTokenAdmin::DATE_FORMAT]))

@@ -28,7 +28,7 @@ use Symfony\Component\Form\FormInterface;
 final class ExposedField
 {
   /**
-   * A text of one line (TextType): the simple search of the list looks in it.
+   * A text (TextType, and the types built on it: TextareaType, EmailType...): the simple search of the list looks in it.
    */
   public const string KIND_STRING = 'string';
 
@@ -107,7 +107,7 @@ final class ExposedField
 
   /**
    * isSearchable
-   * A text of one line: the simple search of the list looks in it.
+   * A text, of one or several lines, not the HTML of a wysiwyg field: the simple search of the list looks in it.
    *
    * @return bool
    */

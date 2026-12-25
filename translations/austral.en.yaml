@@ -99,6 +99,9 @@ mcp:
         revokedAt:                              "Revoked on"
         state:                                  "State"
         search:                                 "Search"
+      rights:
+        read:                                   "Read"
+        write:                                  "Read and write"
       states:
         active:                                 "Active"
         revoked:                                "Revoked"

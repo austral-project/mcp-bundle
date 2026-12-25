@@ -153,6 +153,18 @@ services:
     alias: Austral\McpBundle\Security\AccessTokenHandler
     public: true
 
+  # A forgotten password reset: the tokens and the OAuth authorizations of the user are revoked, before the listeners of
+  # the application (an email that fails must not keep them)
+  Austral\McpBundle\Listener\PasswordResetListener:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $accessTokenClass: '%austral.entity.mcp_access_token.class%'
+      $authorizationClass: '%austral.entity.mcp_oauth_authorization.class%'
+      $tokenClass: '%austral.entity.mcp_oauth_token.class%'
+      $clock: '@?clock'
+    tags:
+      - { name: kernel.event_listener, event: austral.security.password_reset.done, method: onPasswordReset, priority: 512 }
+
   Austral\McpBundle\Command\TokenCreateCommand:
     arguments:
       $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'

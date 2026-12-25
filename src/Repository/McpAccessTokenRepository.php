@@ -69,4 +69,24 @@ class McpAccessTokenRepository extends EntityRepository
 
     return $tokens;
   }
+
+  /**
+   * revokeByUser
+   * Revokes every token of a user not revoked yet.
+   *
+   * @param UserInterface      $user
+   * @param \DateTimeImmutable $now
+   *
+   * @return int Number of tokens revoked
+   */
+  public function revokeByUser(UserInterface $user, \DateTimeImmutable $now): int
+  {
+    $revoked = $this->getEntityManager()
+      ->createQuery(\sprintf('UPDATE %s token SET token.revokedAt = :now WHERE token.user = :user AND token.revokedAt IS NULL', $this->getEntityName()))
+      ->setParameter('now', $now)
+      ->setParameter('user', $user->getId())
+      ->execute();
+
+    return \is_int($revoked) ? $revoked : 0;
+  }
 }

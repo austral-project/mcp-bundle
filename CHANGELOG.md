@@ -16,6 +16,7 @@ First version of `austral/mcp-bundle`: the MCP server of the site, the AI of the
 
 ### Added
 
+- `Listener\PasswordResetListener`: a forgotten password reset (`SecurityEvents::PASSWORD_RESET` of security-bundle) revokes the personal access tokens and the OAuth authorizations of the user (access tokens, refresh tokens and codes not used yet), in one transaction, before the listeners of the application; also when OAuth is disabled, without the entities the application does not have. A password changed in "my account" or by an administrator revokes nothing. `McpAccessTokenRepository::revokeByUser()`, `McpOAuthAuthorizationRepository::revokeByUser()` and `McpOAuthTokenRepository::revokeByUser()`
 - MCP server built on `mcp/sdk` (`Server\McpServerFactory`): tools only, without session, a server built for each request; `tools/list` and `tools/call` served by `Server\Handler\ListToolsRequestHandler` and `Server\Handler\CallToolRequestHandler` (arguments checked against the input schema, errors of the tools translated, internal errors logged and sent without their details).
 - `Controller\McpController`, route `austral_mcp` (`/mcp`, `config/routes.yaml`): Streamable HTTP transport through the PSR-7 bridge, a streamed answer stays streamed; a request without a fully authenticated user is refused (401, JSON-RPC error, the challenge of `McpAuthenticationEntryPoint`); CORS without any other origin and protection against DNS rebinding (same origin only).
 - Configuration `austral_mcp`: `modules` (`admin_module`, `description`, `actions` `list`/`get`/`update`, `fields.exclude`, `fields.descriptions`, `extra_actions`) and `entities` (`access_token`). No module is exposed by default.
@@ -51,5 +52,7 @@ First version of `austral/mcp-bundle`: the MCP server of the site, the AI of the
 
 ### Fixed
 
+- `<module>_list`: the identifier is the last order, as in the list of the admin (`ListPage::defaultOrder()`, the position of a sortable module too): with a query sorted by a field with equal values, an entity could be on two pages or on none
+- Module `mcp/applications`: the rights of an application are translated ("Read", "Read and write") instead of the scopes `mcp:read mcp:write`
 - « My account »: the labels of the buttons − / + of the duration of a token are translated (`form.number.subtract` / `form.number.add` of design-bundle) instead of English texts, and the buttons are linked to the input (`aria-controls`)
 - The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled in the configuration and right `edit` of the admin module): the AI is no longer sent to a tool that does not exist (e.g. a module of logs without the right `edit`). The sentence is now the translation key `mcp.tools.list.description_get` (en, fr), removed from `mcp.tools.list.description`.

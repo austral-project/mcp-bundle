@@ -16,6 +16,7 @@ namespace Austral\McpBundle\Repository;
 use Austral\EntityBundle\Repository\EntityRepository;
 use Austral\McpBundle\Entity\Interfaces\McpOAuthAuthorizationInterface;
 use Austral\McpBundle\Entity\Interfaces\McpOAuthTokenInterface;
+use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 
 /**
  * Austral Mcp OAuth Token Repository.
@@ -118,5 +119,29 @@ class McpOAuthTokenRepository extends EntityRepository
       ->execute();
 
     return \is_int($deleted) ? $deleted : 0;
+  }
+
+  /**
+   * revokeByUser
+   * Revokes every token of the authorizations of a user, not revoked yet.
+   *
+   * @param UserInterface      $user
+   * @param \DateTimeImmutable $now
+   *
+   * @return int Number of tokens revoked
+   */
+  public function revokeByUser(UserInterface $user, \DateTimeImmutable $now): int
+  {
+    $revoked = $this->getEntityManager()
+      ->createQuery(\sprintf(
+        'UPDATE %s token SET token.revokedAt = :now WHERE token.revokedAt IS NULL AND IDENTITY(token.authorization) IN (SELECT authorization.id FROM %s authorization WHERE authorization.user = :user)',
+        $this->getEntityName(),
+        McpOAuthAuthorizationInterface::class,
+      ))
+      ->setParameter('now', $now)
+      ->setParameter('user', $user->getId())
+      ->execute();
+
+    return \is_int($revoked) ? $revoked : 0;
   }
 }

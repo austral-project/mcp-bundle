@@ -13,10 +13,14 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Tests\Module\Action;
 
+use Austral\AdminBundle\Event\AdminEvents;
+use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\McpBundle\Module\Action\ListAction;
 use Austral\McpBundle\Tests\Fixtures\McpTestCase;
 use Austral\McpBundle\Tool\ToolRegistry;
+use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Austral List Action Test.
@@ -75,6 +79,42 @@ final class ListActionTest extends McpTestCase
     self::assertSame(2, $result['limit']);
     self::assertSame(5, $result['total']);
     self::assertSame(3, $result['pages']);
+  }
+
+  /**
+   * As the list of the admin: two news of the same rank keep their place from one page to the next.
+   *
+   * @param list<string> $order
+   * @param list<string> $expected
+   *
+   * @return void
+   */
+  #[DataProvider('orders')]
+  public function testTheIdentifierIsTheLastOrder(array $order, array $expected): void
+  {
+    $queryBuilder = null;
+    $this->service(EventDispatcherInterface::class)->addListener(AdminEvents::QUERY, static function (QueryAdminEvent $event) use (&$queryBuilder, $order): void {
+      $queryBuilder = $event->getQueryBuilder();
+      foreach ($order as $field)
+      {
+        $queryBuilder->addOrderBy("{$event->getRootAlias()}.{$field}", 'DESC');
+      }
+    });
+    $this->login('root');
+    $this->tool('news_list')->execute([]);
+
+    self::assertInstanceOf(QueryBuilder::class, $queryBuilder);
+    self::assertSame($expected, array_map('strval', $queryBuilder->getDQLPart('orderBy')));
+  }
+
+  /**
+   * @return iterable<string, array{list<string>, list<string>}>
+   */
+  public static function orders(): iterable
+  {
+    yield 'none' => [[], ['root.id ASC']];
+    yield 'a field' => [['published'], ['root.published DESC', 'root.id ASC']];
+    yield 'the identifier' => [['published', 'id'], ['root.published DESC', 'root.id DESC']];
   }
 
   public function testTheLimitIsBounded(): void

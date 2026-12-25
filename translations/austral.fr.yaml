@@ -99,6 +99,9 @@ mcp:
         revokedAt:                              "Révoquée le"
         state:                                  "État"
         search:                                 "Recherche"
+      rights:
+        read:                                   "Lecture"
+        write:                                  "Lecture et écriture"
       states:
         active:                                 "Active"
         revoked:                                "Révoquée"

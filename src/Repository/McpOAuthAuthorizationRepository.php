@@ -74,4 +74,25 @@ class McpOAuthAuthorizationRepository extends EntityRepository
 
     return \is_int($deleted) ? $deleted : 0;
   }
+
+  /**
+   * revokeByUser
+   * Revokes every authorization of a user not revoked yet: its codes are refused too. Its tokens are
+   * revoked by McpOAuthTokenRepository::revokeByUser().
+   *
+   * @param UserInterface      $user
+   * @param \DateTimeImmutable $now
+   *
+   * @return int Number of authorizations revoked
+   */
+  public function revokeByUser(UserInterface $user, \DateTimeImmutable $now): int
+  {
+    $revoked = $this->getEntityManager()
+      ->createQuery(\sprintf('UPDATE %s authorization SET authorization.revokedAt = :now WHERE authorization.user = :user AND authorization.revokedAt IS NULL', $this->getEntityName()))
+      ->setParameter('now', $now)
+      ->setParameter('user', $user->getId())
+      ->execute();
+
+    return \is_int($revoked) ? $revoked : 0;
+  }
 }

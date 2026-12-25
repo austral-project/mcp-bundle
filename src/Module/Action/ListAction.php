@@ -16,6 +16,7 @@ namespace Austral\McpBundle\Module\Action;
 use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Page\EntityQuery;
+use Austral\AdminBundle\Page\ListPage;
 use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\McpBundle\Module\EntityLanguage;
 use Austral\McpBundle\Module\McpModuleDefinition;
@@ -145,16 +146,13 @@ final class ListAction
 
     $module = $context->getModule();
     $queryBuilder = $this->entities->getQuery()->queryBuilder($module, $context->getRequest(), QueryAdminEvent::CONTEXT_LIST);
-    $root = EntityQuery::ROOT_ALIAS;
     $identifier = $this->entities->getQuery()->identifier($module);
     if ('' !== $search)
     {
       $this->applySearch($context, $queryBuilder, $identifier, $search);
     }
-    if ([] === $queryBuilder->getDQLPart('orderBy'))
-    {
-      $queryBuilder->orderBy("{$root}.{$identifier}", 'ASC');
-    }
+    // The order of the list of the admin, the identifier last: no entity twice nor missing from one page to the next
+    ListPage::defaultOrder($queryBuilder, $module);
     $queryBuilder->setFirstResult(($page - 1) * $limit)->setMaxResults($limit);
 
     $paginator = new Paginator($queryBuilder->getQuery());
@@ -196,7 +194,7 @@ final class ListAction
 
   /**
    * applySearch
-   * The simple search: the id, and the text fields of one line exposed by the module (case insensitive; "%" and
+   * The simple search: the id, and the text fields (not the wysiwyg ones) exposed by the module (case insensitive; "%" and
    * "_" in the text are searched as such, not as wildcards).
    *
    * @param ModuleContext $context

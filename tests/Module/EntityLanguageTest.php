@@ -103,13 +103,23 @@ final class EntityLanguageTest extends TestCase
 
   public function testATranslationMadeInMemoryIsAnError(): void
   {
-    // The language of the request (en) has no translation: entity-translate-bundle writes into a copy of "fr"
+    // The language of the request (en) has no translation: entity-translate-bundle reads a copy of "fr"
     $page = self::page('fr');
     $page->setCurrentLanguage('en');
-    $page->__set('title', 'Lost');
+    self::assertSame('Title fr', $page->__get('title'));
 
     $this->expectException(\LogicException::class);
     EntityLanguage::assertInTranslation($page, 'en');
+  }
+
+  public function testATranslationMadeInMemoryIsNotWritten(): void
+  {
+    $page = self::page('fr');
+    $page->setCurrentLanguage('en');
+
+    $this->expectException(\LogicException::class);
+    $this->expectExceptionMessage('the entity has no translation in the language "en"');
+    $page->__set('title', 'Lost');
   }
 
   /**

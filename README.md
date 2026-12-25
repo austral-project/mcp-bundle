@@ -296,6 +296,17 @@ php bin/console austral:mcp:token:revoke <id>        # id given by austral:mcp:t
 
 An expired, revoked or unknown token is refused. The date of the last use is saved at most once a minute.
 
+### Password forgotten or changed
+
+| Password | Personal tokens and OAuth authorizations of the user |
+|---|---|
+| Reset with the link "password forgotten" (`SecurityEvents::PASSWORD_RESET` of security-bundle, in the admin or in the application) | All revoked at once, with the access tokens, the refresh tokens and the codes not used yet (`Listener\PasswordResetListener`) |
+| Changed in "my account", by an administrator, by `austral:security:user` or by the code of the application | Kept |
+
+After a password changed because it was stolen, revoke the accesses by hand: the user in **My account** (blocks **MCP tokens** and **Connected applications**), or `austral:mcp:token:list <user>` then `austral:mcp:token:revoke <id>` for his personal tokens. The accesses of a disabled user are refused, until he is enabled again.
+
+An entity the application does not have is left out; the tables of the entities it has must exist, also when OAuth is disabled.
+
 ### Access tokens in the admin
 
 Each user of the admin manages his own tokens in **My account** (`/me` of admin-bundle), in the block **MCP tokens** (added by `Bridge\Admin\Listener\AccountPageListener` with `AdminEvents::PAGE_RENDER`: security-bundle and admin-bundle are not changed):
@@ -361,7 +372,7 @@ Each MCP module gives its own tools, one by action (no generic tool taking the m
 
 | Tool | What it does | Right of the admin module |
 |---|---|---|
-| `<module>_list` | The entities, page by page (`page`, `limit`: 20 by default, 100 at most), with their id and their label; `search` looks in the id and the text fields of one line exposed by the module. Returns `items`, `page`, `limit`, `total`, `pages`. | `list` (`ModuleAction::LIST`) |
+| `<module>_list` | The entities, page by page (`page`, `limit`: 20 by default, 100 at most), with their id and their label; `search` looks in the id and the text fields exposed by the module (of one or several lines, not the wysiwyg ones). The order is the one of the list of the admin, then the identifier. Returns `items`, `page`, `limit`, `total`, `pages`. | `list` (`ModuleAction::LIST`) |
 | `<module>_get` | The fields of one entity by its `id`: `id`, `label`, `fields`. | `edit` (`ModuleAction::EDIT`), as the admin shows these fields only in the form |
 | `<module>_update` | Changes some `fields` of one entity by its `id`: only the fields sent are changed, the others keep their value. Returns the entity as `<module>_get` does. | `edit` (`ModuleAction::EDIT`) |
 | `<module>_<extra action>` | The extra action. | The one of `getRequiredAction()` |
@@ -391,6 +402,7 @@ When the entity of the admin module is translated (`TranslateMasterInterface`, e
 - **Only the exposed fields**: the fields of the form of the admin module, less `fields.exclude`; a field that is not exposed is refused by `<module>_update`. Expose only what the AI needs.
 - **HTML cleaned on the server**: the HTML of a wysiwyg field is cleaned by `symfony/html-sanitizer` before the form. Only the elements of the editor are kept (`p`, `div`, `span`, `br`, `hr`, lists, links, inline formatting); the other elements are replaced by their content, `script` and `style` are removed with their content, `iframe`, `object` and `embed` are removed. The attribute `style` keeps only the CSS properties of the `tagStyles` of the field (and `text-align` on `p`, `div` and `li`), without `url()`, `expression()` or `javascript:`. The links accept `http`, `https`, `mailto`, `tel` and relative URLs, and always get `rel="noopener noreferrer"`. An HTML longer than 64 KiB (65536 bytes) is refused, never cut, as is an HTML that cannot be cleaned safely.
 - **Hashed tokens**: only the SHA-256 hash of a token and its first 16 characters are stored; the token is shown once, by `austral:mcp:token:create` or in "my account" (the response of the form, `Cache-Control: no-store`, never in the session). Every token expires (365 days at most) and can be revoked; a user revokes his own tokens only in the admin. The codes and tokens of OAuth are hashed the same way.
+- **Password forgotten**: a reset revokes every access of the user; a password changed does not (see "Password forgotten or changed").
 - **OAuth**: available only with `framework.trusted_hosts` (or on localhost), PKCE `S256` only, public clients only, redirect URIs on the hosts allowed by the site, codes used once, rotation of the refresh tokens with detection of their reuse, audience of the access tokens checked, page of the consent not framed and not kept. Keep `allowed_redirect_hosts` short: a loopback redirect URI can be claimed by any program of the computer of the user (the page of the consent warns him).
 - **No details of the server**: an internal error is logged and sent to the AI as a generic message.
 - **Prompt injection**: what the AI reads through the tools (content written by visitors, imported content...) can contain instructions written for it, and the AI may follow them with the rights of the user. Expose in read only (`update: false`) the modules whose content comes from third parties, and give the tokens to users with limited rights.
