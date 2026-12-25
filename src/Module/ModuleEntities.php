@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Module;
 
+use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Page\EntityQuery;
 use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
@@ -74,21 +75,29 @@ final class ModuleEntities
    *
    * @param ModuleContext $context
    * @param string        $id
+   * @param string        $action  Action done on the entity, for the rights by object of the module (ObjectAccess)
    *
    * @return object
    *
-   * @throws McpToolException when the entity does not exist or is outside the restrictions of the module
+   * @throws McpToolException when the entity does not exist, is outside the restrictions of the module or the action is
+   *                          refused on it by the rights by object
    */
-  public function find(ModuleContext $context, string $id): object
+  public function find(ModuleContext $context, string $id, string $action = ModuleAction::LIST): object
   {
     try
     {
-      return $this->query->find($context->getModule(), $context->getRequest(), $id);
+      $object = $this->query->find($context->getModule(), $context->getRequest(), $id);
     }
     catch (NotFoundHttpException $exception)
     {
       throw new McpToolException('mcp.errors.not_found', ['%id%' => $id], [], $exception);
     }
+    if (!$context->getModule()->isGranted($action, $object))
+    {
+      throw new McpToolException('mcp.errors.not_found', ['%id%' => $id]);
+    }
+
+    return $object;
   }
 
   /**

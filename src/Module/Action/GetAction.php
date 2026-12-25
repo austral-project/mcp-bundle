@@ -118,7 +118,7 @@ final class GetAction
    */
   private function execute(ModuleContext $context, array $arguments): array
   {
-    $object = $this->entities->find($context, \is_string($arguments['id'] ?? null) ? $arguments['id'] : '');
+    $object = $this->entities->find($context, \is_string($arguments['id'] ?? null) ? $arguments['id'] : '', ModuleAction::EDIT);
     if ($context->isTranslated() && $object instanceof TranslateMasterInterface)
     {
       $context = EntityLanguage::apply($context, $object, $this->language->resolve($object, EntityLanguage::requested($arguments)));

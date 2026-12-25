@@ -207,6 +207,7 @@ final class PublishAction implements McpModuleActionInterface
   public function execute(Module $module, Request $request, array $arguments): array|string
   {
     // Read the entity with the queries of the module (EntityQuery of admin-bundle) to keep its restrictions.
+    // With rights by object, also check $module->isGranted(ModuleAction::EDIT, $entity).
     return 'Published.';
   }
 }
@@ -377,7 +378,7 @@ Each MCP module gives its own tools, one by action (no generic tool taking the m
 | `<module>_update` | Changes some `fields` of one entity by its `id`: only the fields sent are changed, the others keep their value. Returns the entity as `<module>_get` does. | `edit` (`ModuleAction::EDIT`) |
 | `<module>_<extra action>` | The extra action. | The one of `getRequiredAction()` |
 
-A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_ACCESS`) and is granted its right on the module (`Module::isGranted()`, the same roles and voters as the admin). The entities are read with the queries of the admin: the restrictions of the module apply. The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled and right `edit`).
+A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_ACCESS`) and is granted its right on the module (`Module::isGranted()`, the same roles and voters as the admin). The entities are read with the queries of the admin: the restrictions of the module apply. The rights by object of admin-bundle (`objectRights`) apply too: an entity that the user does not see, or cannot edit, is "not found" for `<module>_get` and `<module>_update`. The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled and right `edit`).
 
 `<module>_update` submits the form of the admin module (built and saved by `FormPage` of admin-bundle): its constraints validate the values, the events of the form and of the admin are dispatched, the entity manager of the module saves the entity. When the values are not valid, nothing is saved and the AI receives the errors by field.
 
@@ -413,7 +414,7 @@ For now:
 
 - no session: each HTTP request carries its token and its call, the server keeps nothing between two requests;
 - OAuth: no Client ID Metadata Documents (CIMD) yet, no confidential clients, no OpenID Connect;
-- no tool `translate`, no journal of the actions of the AI, no draft to validate in the admin: the changes of `<module>_update` are saved as in the admin;
+- no tool `translate`, no draft to validate in the admin: the changes of `<module>_update` are saved as in the admin (with activity-bundle, they are recorded in the name of the user, with the source `other`);
 - no creation of a translation: `<module>_update` changes only an existing translation of a translated entity;
 - the modules of the admin with variants are refused;
 - the files, collections, sub-forms and passwords of the form are not exposed;

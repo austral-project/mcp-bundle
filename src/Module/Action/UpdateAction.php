@@ -134,7 +134,7 @@ final class UpdateAction
    */
   private function execute(ModuleContext $context, array $arguments): array
   {
-    $object = $this->entities->find($context, \is_string($arguments['id'] ?? null) ? $arguments['id'] : '');
+    $object = $this->entities->find($context, \is_string($arguments['id'] ?? null) ? $arguments['id'] : '', ModuleAction::EDIT);
     $language = null;
     if ($context->isTranslated() && $object instanceof TranslateMasterInterface)
     {

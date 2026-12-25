@@ -33,6 +33,7 @@ use Austral\McpBundle\Tests\Fixtures\Entity\McpOAuthCode;
 use Austral\McpBundle\Tests\Fixtures\Entity\McpOAuthToken;
 use Austral\McpBundle\Tests\Fixtures\Entity\News;
 use Austral\McpBundle\Tests\Fixtures\Entity\Page;
+use Austral\McpBundle\Tests\Fixtures\Module\NewsObjectRight;
 use Austral\McpBundle\Tests\Fixtures\Module\PublishAction;
 use Austral\McpBundle\Tests\Fixtures\Security\Group;
 use Austral\McpBundle\Tests\Fixtures\Security\Role;
@@ -346,6 +347,8 @@ final class McpKernel extends Kernel
         ]);
       $container->register(NewsAdmin::class, NewsAdmin::class)->addTag('austral.admin');
       $container->register(PageAdmin::class, PageAdmin::class)->addTag('austral.admin');
+      // The rule of the rights by object, used by the modules with "objectRights" only (ObjectRightsTest)
+      $container->register(NewsObjectRight::class, NewsObjectRight::class)->addTag('austral.admin.object_right');
       // A tool of the application: tagged austral.mcp.tool by the autoconfiguration of the bundle
       $container->register(StatsTool::class, StatsTool::class)->setAutoconfigured(true);
 
