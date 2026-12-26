@@ -86,7 +86,7 @@ class TokenListCommand extends Command
     $now = $this->clock?->now() ?? new \DateTimeImmutable();
     $rows = array_map(static fn (McpAccessTokenInterface $token): array => [
       $token->getId(),
-      $token->getUser()->getUserIdentifier(),
+      $token->getUser()->getEmail(),
       $token->getName(),
       $token->getTokenPrefix().'…',
       $token->getCreatedAt()->format('Y-m-d H:i'),

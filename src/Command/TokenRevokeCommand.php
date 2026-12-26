@@ -80,7 +80,7 @@ class TokenRevokeCommand extends Command
     }
     $token->setRevokedAt($this->clock?->now() ?? new \DateTimeImmutable());
     $this->tokens->update($token);
-    $io->success(\sprintf('Token "%s" of %s revoked.', $token->getName(), $token->getUser()->getUserIdentifier()));
+    $io->success(\sprintf('Token "%s" of %s revoked.', $token->getName(), $token->getUser()->getEmail()));
 
     return Command::SUCCESS;
   }

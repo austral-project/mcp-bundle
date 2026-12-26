@@ -44,7 +44,7 @@ final class AccessTokenModuleTest extends McpTestCase
 
     self::assertResponseIsSuccessful();
     $html = (string) $this->client->getResponse()->getContent();
-    foreach (['Claude of the editor', 'Mistral of the visitor', 'ChatGPT of root', 'editor', 'visitor', 'Active', 'Revoked', 'Expired', $editorEntity->getTokenPrefix().'…'] as $text)
+    foreach (['Claude of the editor', 'Mistral of the visitor', 'ChatGPT of root', 'editor@austral.dev', 'visitor@austral.dev', 'Active', 'Revoked', 'Expired', $editorEntity->getTokenPrefix().'…'] as $text)
     {
       self::assertStringContainsString($text, $html);
     }

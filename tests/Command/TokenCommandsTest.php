@@ -44,13 +44,13 @@ final class TokenCommandsTest extends McpTestCase
     self::assertSame(Command::SUCCESS, $tester->execute(['user' => 'editor@austral.dev', '--name' => 'Claude', '--days' => '30']));
     $display = $tester->getDisplay(true);
     self::assertSame(1, preg_match('/austral_mcp_[0-9a-f]{64}/', $display, $match));
-    self::assertStringContainsString('Token "Claude" of editor created, it expires on 2027-01-08 10:00.', $display);
+    self::assertStringContainsString('Token "Claude" of editor@austral.dev created, it expires on 2027-01-08 10:00.', (string) preg_replace('/\s+/', ' ', $display), 'The message is cut at the width of the terminal.');
 
     $tokens = $this->tokens();
     self::assertCount(1, $tokens);
     $token = $tokens[0];
     self::assertSame('Claude', $token->getName());
-    self::assertSame('editor', $token->getUser()->getUserIdentifier());
+    self::assertSame('editor', $token->getUser()->getUsername());
     self::assertSame(hash('sha256', $match[0]), $token->getTokenHash());
     self::assertSame(substr($match[0], 0, AccessTokenGenerator::DISPLAY_LENGTH), $token->getTokenPrefix());
     self::assertEquals(new \DateTimeImmutable('2027-01-08 10:00:00'), $token->getExpiresAt());
@@ -121,6 +121,9 @@ final class TokenCommandsTest extends McpTestCase
     self::assertMatchesRegularExpression('/Mistral.*\s+expired$/u', $lines['Mistral']);
     self::assertMatchesRegularExpression('/ChatGPT.*\s+revoked$/u', $lines['ChatGPT']);
     self::assertStringContainsString($revoked->getId(), $lines['ChatGPT']);
+    // The user is shown by his email, never by his identifier (his id)
+    self::assertStringContainsString('editor@austral.dev', $lines['Claude']);
+    self::assertStringNotContainsString((string) $this->findUser('editor')->getId(), $tester->getDisplay(true));
     self::assertStringNotContainsString($valid, $tester->getDisplay(true));
     self::assertStringNotContainsString($revoked->getTokenHash(), $tester->getDisplay(true));
   }
@@ -157,7 +160,7 @@ final class TokenCommandsTest extends McpTestCase
     $tester = new CommandTester($this->revokeCommand());
 
     self::assertSame(Command::SUCCESS, $tester->execute(['id' => $token->getId()]));
-    self::assertStringContainsString('Token "Claude" of editor revoked.', $tester->getDisplay(true));
+    self::assertStringContainsString('Token "Claude" of editor@austral.dev revoked.', $tester->getDisplay(true));
     $saved = $this->tokens()[0];
     self::assertEquals(new \DateTimeImmutable('2026-12-09 10:00:00'), $saved->getRevokedAt());
     self::assertFalse($saved->isValid(new \DateTimeImmutable('2026-12-09 10:00:00')));

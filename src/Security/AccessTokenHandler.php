@@ -25,10 +25,10 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
  *
  * The user of a personal access token, for the authenticator "access_token" of the firewall of the MCP server
  * (security.yaml of the application, see the recipe). A token that is unknown, revoked or expired is refused with
- * the same error. The user is the user of the token itself, never loaded again by its identifier (the user provider
- * would find it by username or email: the username of one user may be the email of another). It is then checked by
- * the user checker of the firewall (an inactive user is refused). The date of the last use is saved at most once a
- * minute.
+ * the same error. The user is the user of the token itself, never loaded again by its identifier (his id,
+ * User::getUserIdentifier() of the security-bundle: the user provider also looks for it by username or email, and a
+ * login saved before UniqueLogin may be the one of another account). It is then checked by the user checker of the
+ * firewall (an inactive user is refused). The date of the last use is saved at most once a minute.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */

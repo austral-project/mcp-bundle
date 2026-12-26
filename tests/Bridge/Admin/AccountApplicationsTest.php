@@ -145,7 +145,7 @@ final class AccountApplicationsTest extends OAuthTestCase
   {
     foreach ($this->authorizations() as $authorization)
     {
-      if ($username === $authorization->getUser()->getUserIdentifier())
+      if ($username === $authorization->getUser()->getUsername())
       {
         return $authorization;
       }

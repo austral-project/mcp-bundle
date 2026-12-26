@@ -43,7 +43,7 @@ final class ApplicationModuleTest extends OAuthTestCase
 
     self::assertResponseIsSuccessful();
     $html = (string) $this->client->getResponse()->getContent();
-    foreach (['Claude of the editor', 'ChatGPT of root', 'editor', 'claude.ai', 'Read and write', 'Active'] as $text)
+    foreach (['Claude of the editor', 'ChatGPT of root', 'editor@austral.dev', 'claude.ai', 'Read and write', 'Active'] as $text)
     {
       self::assertStringContainsString($text, $html);
     }

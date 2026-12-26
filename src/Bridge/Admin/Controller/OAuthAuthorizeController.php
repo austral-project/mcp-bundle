@@ -185,7 +185,8 @@ final class OAuthAuthorizeController extends AbstractAdminController
       'client_name' => $client->getClientName(),
       'redirect_host' => RedirectUriPolicy::host($authorizationRequest->redirectUri),
       'loopback' => RedirectUriPolicy::isLoopback($authorizationRequest->redirectUri),
-      'user' => $user->getUserIdentifier(),
+      // The name of the user (User::__toString(): his name, else his email), never his identifier (his id)
+      'user' => (string) $user,
       'write' => \in_array(Scope::WRITE, $authorizationRequest->scopes, true),
       'parameters' => $authorizationRequest->parameters(),
       'field_write' => self::FIELD_WRITE,

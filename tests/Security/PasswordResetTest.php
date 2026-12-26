@@ -203,7 +203,7 @@ final class PasswordResetTest extends OAuthTestCase
     self::assertSame([400, 'invalid_grant'], $this->exchange($clientId, $code, $verifier));
     foreach ($this->oauthTokens() as $token)
     {
-      self::assertSame('root' === $token->getAuthorization()->getUser()->getUserIdentifier(), null !== $token->getRevokedAt());
+      self::assertSame('root' === $token->getAuthorization()->getUser()->getUsername(), null !== $token->getRevokedAt());
     }
     self::assertSame('2026-01-01', $this->doctrine()->getRepository(McpAccessToken::class)->find($old->getId())?->getRevokedAt()?->format('Y-m-d'), 'The date of a token already revoked is kept.');
 

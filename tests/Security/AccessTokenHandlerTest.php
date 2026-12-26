@@ -19,6 +19,7 @@ use Austral\McpBundle\Security\AccessTokenHandler;
 use Austral\McpBundle\Tests\Fixtures\Entity\McpAccessToken;
 use Austral\McpBundle\Tests\Fixtures\FrozenClock;
 use Austral\McpBundle\Tests\Fixtures\McpTestCase;
+use Austral\McpBundle\Tests\Fixtures\Security\User;
 use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
@@ -42,7 +43,8 @@ final class AccessTokenHandlerTest extends McpTestCase
   {
     [$token] = $this->accessToken('editor', '2027-01-01 00:00:00');
 
-    self::assertSame($this->findUser('editor')->getUserIdentifier(), $this->handler()->getUserBadgeFrom($token)->getUserIdentifier());
+    // The identifier of the badge is the id of the user (User::getUserIdentifier() of the security-bundle)
+    self::assertSame($this->findUser('editor')->getId(), $this->handler()->getUserBadgeFrom($token)->getUserIdentifier());
   }
 
   public function testTheUserOfTheBadgeIsTheUserOfTheToken(): void
@@ -57,17 +59,22 @@ final class AccessTokenHandlerTest extends McpTestCase
 
   public function testTheUserIsNotFoundAgainByItsIdentifier(): void
   {
-    // The username of "impostor" is the email of "editor": a user provider that finds a user by username or email
-    // could give "editor"
-    $impostor = $this->user('editor@austral.dev', UserInterface::USER_TYPE_ADMIN);
-    $impostor->setEmail('impostor@austral.dev');
+    $impostor = $this->user('impostor', UserInterface::USER_TYPE_ADMIN);
     $this->doctrine()->flush();
-    [$token] = $this->accessToken('editor@austral.dev', '2027-01-01 00:00:00');
+    $id = $impostor->getId();
+    [$token] = $this->accessToken('impostor', '2027-01-01 00:00:00');
+    // A login saved before UniqueLogin: the username of "impostor" is the email of "editor", a user provider that
+    // finds a user by username or email could give "editor" (written in SQL, the security-bundle refuses it now)
+    $this->doctrine()->getConnection()->executeStatement('UPDATE austral_security_user SET username = ? WHERE id = ?', ['editor@austral.dev', $id]);
+    $this->doctrine()->clear();
     $badge = $this->handler()->getUserBadgeFrom($token);
 
-    self::assertSame('editor@austral.dev', $badge->getUserIdentifier());
-    self::assertSame($impostor, $badge->getUser());
-    self::assertNotSame($this->findUser('editor'), $badge->getUser());
+    $user = $badge->getUser();
+    self::assertSame($id, $badge->getUserIdentifier());
+    self::assertInstanceOf(User::class, $user);
+    self::assertSame($id, $user->getId());
+    self::assertSame('editor@austral.dev', $user->getUsername());
+    self::assertNotSame($this->findUser('editor')->getId(), $user->getId());
   }
 
   public function testTheLastUseIsSaved(): void

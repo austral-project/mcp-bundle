@@ -44,7 +44,7 @@ final class AccessTokenIssuerTest extends McpTestCase
     $token = $tokens[0];
     self::assertSame($issued->entity->getId(), $token->getId());
     self::assertSame('Claude', $token->getName());
-    self::assertSame('editor', $token->getUser()->getUserIdentifier());
+    self::assertSame('editor', $token->getUser()->getUsername());
     self::assertSame($generator->hash($issued->token), $token->getTokenHash());
     self::assertSame($generator->displayPrefix($issued->token), $token->getTokenPrefix());
     self::assertEquals(new \DateTimeImmutable('2026-12-09 10:00:00'), $token->getCreatedAt());

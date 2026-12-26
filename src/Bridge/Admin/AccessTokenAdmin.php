@@ -75,6 +75,22 @@ final class AccessTokenAdmin extends Admin
   }
 
   /**
+   * user
+   * User of a token, as shown in the list.
+   *
+   * @param McpAccessTokenInterface $token
+   *
+   * @return string
+   */
+  public static function user(McpAccessTokenInterface $token): string
+  {
+    $user = $token->getUser();
+
+    // The name of the user (User::__toString(): his name, else his email), never his identifier (his id)
+    return (string) $user;
+  }
+
+  /**
    * {@inheritDoc}
    */
   public function configureQuery(QueryAdminEvent $event): void
@@ -98,7 +114,7 @@ final class AccessTokenAdmin extends Admin
     $event->getMapper()
       ->add(new ValueColumn('user', [
         'label' => 'mcp.tokens.fields.user',
-        'getter' => static fn (McpAccessTokenInterface $token): string => $token->getUser()->getUserIdentifier(),
+        'getter' => self::user(...),
       ]))
       ->add(new ValueColumn('name', ['label' => 'mcp.tokens.fields.name']))
       ->add(new ValueColumn('tokenPrefix', [

@@ -135,7 +135,7 @@ final class AccountTokensTest extends McpTestCase
     self::assertCount(1, $tokens);
     $entity = $tokens[0];
     self::assertSame('Claude Code', $entity->getName());
-    self::assertSame('editor', $entity->getUser()->getUserIdentifier());
+    self::assertSame('editor', $entity->getUser()->getUsername());
     self::assertSame(new AccessTokenGenerator()->hash($token), $entity->getTokenHash());
     self::assertSame(substr($token, 0, AccessTokenGenerator::DISPLAY_LENGTH), $entity->getTokenPrefix());
     self::assertSame(30 * 86400, $entity->getExpiresAt()->getTimestamp() - $entity->getCreatedAt()->getTimestamp());

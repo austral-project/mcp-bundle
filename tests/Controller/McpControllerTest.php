@@ -71,9 +71,7 @@ final class McpControllerTest extends McpTestCase
   {
     // "impostor" (no right on the modules) has the email of "root" as username: the user provider of the firewall
     // could find "root" by its email, the user of the token is used instead
-    $impostor = $this->user('root@austral.dev', UserInterface::USER_TYPE_ADMIN);
-    $impostor->setEmail('impostor@austral.dev');
-    $this->doctrine()->flush();
+    $this->impostor();
     [$token] = $this->accessToken('root@austral.dev');
     [$status, , $response] = $this->call($token, 'tools/list');
 
@@ -81,11 +79,22 @@ final class McpControllerTest extends McpTestCase
     self::assertSame(['site_stats'], array_column($response['result']['tools'], 'name'));
   }
 
+  /**
+   * impostor
+   * An account in conflict saved before the check of the logins (LoginConflictException): in SQL, Doctrine refuses it.
+   *
+   * @return void
+   */
+  private function impostor(): void
+  {
+    $impostor = $this->user('impostor', UserInterface::USER_TYPE_ADMIN);
+    $this->doctrine()->getConnection()->update('austral_security_user', ['username' => 'root@austral.dev'], ['id' => $impostor->getId()]);
+    $this->doctrine()->clear();
+  }
+
   public function testTheTokenOfTheOtherUserGivesItsTools(): void
   {
-    $impostor = $this->user('root@austral.dev', UserInterface::USER_TYPE_ADMIN);
-    $impostor->setEmail('impostor@austral.dev');
-    $this->doctrine()->flush();
+    $this->impostor();
     [$token] = $this->accessToken('root');
 
     self::assertContains('news_update', array_column($this->call($token, 'tools/list')[2]['result']['tools'], 'name'));

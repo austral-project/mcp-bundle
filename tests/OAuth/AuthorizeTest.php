@@ -73,7 +73,9 @@ final class AuthorizeTest extends OAuthTestCase
     self::assertStringContainsString('Claude <b>bold</b>', $text);
     self::assertCount(0, $page->filterXPath('descendant::b'));
     self::assertStringContainsString('claude.ai', $text);
-    self::assertStringContainsString('editor', $text);
+    // The user is shown by his name, else his email, never by his identifier (his id)
+    self::assertStringContainsString('editor@austral.dev', $text);
+    self::assertStringNotContainsString((string) $this->findUser('editor')->getId(), $text);
     self::assertStringContainsString('Read: list and read the content', $text);
     self::assertStringContainsString('Write: change the content', $text);
     self::assertCount(1, $page->filterXPath("descendant::input[@type='checkbox'][@name='grant_write'][@checked]"));
@@ -118,7 +120,7 @@ final class AuthorizeTest extends OAuthTestCase
     self::assertSame(self::ISSUER, $query['iss']);
     $authorizations = $this->authorizations();
     self::assertCount(1, $authorizations);
-    self::assertSame('editor', $authorizations[0]->getUser()->getUserIdentifier());
+    self::assertSame('editor', $authorizations[0]->getUser()->getUsername());
     self::assertSame(['mcp:read', 'mcp:write'], $authorizations[0]->getScopes());
     self::assertSame(self::RESOURCE, $authorizations[0]->getResource());
     // Only the hash of the code is stored

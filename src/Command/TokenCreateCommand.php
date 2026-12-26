@@ -103,7 +103,7 @@ class TokenCreateCommand extends Command
 
     $issued = $this->issuer->issue($user, $name, (int) $days);
 
-    $io->success(\sprintf('Token "%s" of %s created, it expires on %s.', $issued->entity->getName(), $user->getUserIdentifier(), $issued->entity->getExpiresAt()->format('Y-m-d H:i')));
+    $io->success(\sprintf('Token "%s" of %s created, it expires on %s.', $issued->entity->getName(), $user->getEmail(), $issued->entity->getExpiresAt()->format('Y-m-d H:i')));
     $io->writeln('Copy it now, it will not be shown again:');
     $io->newLine();
     $io->writeln($issued->token);

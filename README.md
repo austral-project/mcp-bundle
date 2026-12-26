@@ -292,7 +292,7 @@ php bin/console austral:mcp:token:revoke <id>        # id given by austral:mcp:t
 ```
 
 - `austral:mcp:token:create <user>`: the user is given by his username, email or id. `--name` (1 to 100 characters, `MCP` by default) names the AI or the device that uses the token, `--days` sets its expiration (90 days by default, 365 at most). The token (`austral_mcp_` and 64 hexadecimal characters) is shown once: copy it.
-- `austral:mcp:token:list [<user>]`: id, user, name, beginning of the token, creation, expiration, last use and status (`valid`, `expired`, `revoked`).
+- `austral:mcp:token:list [<user>]`: id, user (his email), name, beginning of the token, creation, expiration, last use and status (`valid`, `expired`, `revoked`).
 - `austral:mcp:token:revoke <id>`: the token is refused from the next request.
 
 An expired, revoked or unknown token is refused. The date of the last use is saved at most once a minute.
