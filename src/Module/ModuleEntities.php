@@ -36,7 +36,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * FormPage of admin-bundle (the events of the admin are dispatched). The form is submitted with the method PATCH
  * (the fields that are not sent keep their value) and without CSRF token (the MCP calls are authenticated by an
  * access token, never by a cookie). The extra actions, which get the module of the admin and the request instead of
- * a ModuleContext, use the variants findInModule() and formInModule().
+ * a ModuleContext, use the variants findInModule(), formInModule() and saveInModule().
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -199,7 +199,24 @@ final class ModuleEntities
    */
   public function save(ModuleContext $context, FormInterface $form, object $object): void
   {
-    $this->formPage->save($context->getModule(), $context->getRequest(), $form, $object);
+    $this->saveInModule($context->getModule(), $context->getRequest(), $form, $object);
+  }
+
+  /**
+   * saveInModule
+   * save() for an extra action, which gets the module of the admin and the request (McpModuleActionInterface). For a
+   * translated entity, give the module of its language (EntityLanguage::applyToModule()).
+   *
+   * @param Module               $module
+   * @param Request              $request
+   * @param FormInterface<mixed> $form    Built by formInModule()
+   * @param object               $object
+   *
+   * @return void
+   */
+  public function saveInModule(Module $module, Request $request, FormInterface $form, object $object): void
+  {
+    $this->formPage->save($module, $request, $form, $object);
   }
 
   /**

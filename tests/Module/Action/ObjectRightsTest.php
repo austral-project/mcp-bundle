@@ -177,4 +177,29 @@ final class ObjectRightsTest extends McpTestCase
       }
     }
   }
+
+  /**
+   * testAnExtraActionSavesInTheModule
+   * saveInModule(), for the extra actions: the form of formInModule() saved as the admin saves it.
+   *
+   * @return void
+   */
+  public function testAnExtraActionSavesInTheModule(): void
+  {
+    $mine = $this->news(['title' => 'Mine']);
+    $this->login('editor');
+    $entities = $this->service(ModuleEntities::class);
+    $module = $this->service(ModuleFactory::class)->create('news');
+    $request = $this->service(RequestStack::class)->getCurrentRequest();
+    self::assertNotNull($request);
+
+    $found = $entities->findInModule($module, $request, (string) $mine->getId(), ModuleAction::EDIT);
+    self::assertInstanceOf(News::class, $found);
+    $form = $entities->formInModule($module, $request, $found);
+    $form->submit(['title' => 'Saved'], false);
+    self::assertTrue($form->isValid());
+    $entities->saveInModule($module, $request, $form, $found);
+
+    self::assertSame('Saved', $this->reload($mine)->getTitle());
+  }
 }
