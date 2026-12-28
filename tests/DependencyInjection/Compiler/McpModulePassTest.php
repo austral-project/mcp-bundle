@@ -19,6 +19,7 @@ use Austral\McpBundle\DependencyInjection\Compiler\McpModulePass;
 use Austral\McpBundle\Module\McpModuleRegistry;
 use Austral\McpBundle\Module\ModuleToolFactory;
 use Austral\McpBundle\Tests\Fixtures\Admin\NewsAdmin;
+use Austral\McpBundle\Tests\Fixtures\Module\InvalidActionProvider;
 use Austral\McpBundle\Tests\Fixtures\Module\PublishAction;
 use Austral\McpBundle\Tests\Fixtures\Tool\StatsTool;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -47,7 +48,7 @@ final class McpModulePassTest extends TestCase
         'description' => '',
         'actions' => ['list' => true, 'get' => true, 'update' => false],
         'fields' => ['exclude' => ['secret', 'secret'], 'descriptions' => ['title' => 'Short']],
-        'extra_actions' => ['publish' => PublishAction::class],
+        'extra_actions' => ['publish' => PublishAction::class, 'summary' => false],
       ],
       'news-reader' => ['admin_module' => 'news'],
     ]);
@@ -62,6 +63,7 @@ final class McpModulePassTest extends TestCase
         'exclude' => ['secret'],
         'descriptions' => ['title' => 'Short'],
         'extra_actions' => ['publish' => PublishAction::class],
+        'disabled_actions' => ['summary'],
       ],
       'news-reader' => [
         'name' => 'news-reader',
@@ -71,6 +73,7 @@ final class McpModulePassTest extends TestCase
         'exclude' => [],
         'descriptions' => [],
         'extra_actions' => [],
+        'disabled_actions' => [],
       ],
     ], $container->getDefinition(McpModuleRegistry::class)->getArgument('$rawDefinitions'));
     self::assertFalse($container->hasParameter(AustralMcpExtension::PARAMETER_MODULES));
@@ -157,6 +160,13 @@ final class McpModulePassTest extends TestCase
     new McpModulePass()->process(self::container(['news' => ['admin_module' => 'news', 'extra_actions' => [$action => PublishAction::class]]]));
   }
 
+  public function testAnExtraActionIsAServiceAClassOrFalse(): void
+  {
+    $this->expectException(InvalidArgumentException::class);
+    $this->expectExceptionMessage('The extra action "publish" of the MCP module "news" ("") is neither a service nor a class.');
+    new McpModulePass()->process(self::container(['news' => ['admin_module' => 'news', 'extra_actions' => ['publish' => true]]]));
+  }
+
   public function testAnExtraActionMustExist(): void
   {
     $this->expectException(InvalidArgumentException::class);
@@ -221,6 +231,25 @@ final class McpModulePassTest extends TestCase
     $this->expectException(InvalidArgumentException::class);
     $this->expectExceptionMessage('The class of the service "app.missing_tool" cannot be found.');
     new McpModulePass()->process($container);
+  }
+
+  public function testATaggedModuleActionProviderMustImplementTheInterface(): void
+  {
+    $container = self::container([]);
+    $container->register('app.not_a_provider', PublishAction::class)->addTag(AustralMcpExtension::TAG_MODULE_ACTION_PROVIDER);
+
+    $this->expectException(InvalidArgumentException::class);
+    $this->expectExceptionMessage('The service "app.not_a_provider" tagged "austral.mcp.module_action_provider" must implement Austral\McpBundle\Module\Action\McpModuleActionProviderInterface.');
+    new McpModulePass()->process($container);
+  }
+
+  public function testATaggedModuleActionProviderIsAccepted(): void
+  {
+    $container = self::container([]);
+    $container->register('app.provider', InvalidActionProvider::class)->addTag(AustralMcpExtension::TAG_MODULE_ACTION_PROVIDER);
+    new McpModulePass()->process($container);
+
+    self::assertTrue($container->hasDefinition('app.provider'));
   }
 
   public function testATaggedToolIsAccepted(): void

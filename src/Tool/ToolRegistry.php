@@ -33,7 +33,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * The scopes of the request (an OAuth token) restrict them too, on top of the rights of the user: a tool that
  * needs a scope the request has not (requiredScope()) is not granted. mcp:read is enough for <module>_list,
- * <module>_get and the tools implementing McpReadOnlyToolInterface; the other tools need mcp:write.
+ * <module>_get, the extra actions implementing McpReadOnlyModuleActionInterface and the tools implementing
+ * McpReadOnlyToolInterface; the other tools need mcp:write.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -162,7 +163,7 @@ final class ToolRegistry implements ResetInterface
       return $entry instanceof McpReadOnlyToolInterface ? Scope::READ : Scope::WRITE;
     }
 
-    return \in_array($entry[1], [McpModuleDefinition::ACTION_LIST, McpModuleDefinition::ACTION_GET], true) ? Scope::READ : Scope::WRITE;
+    return $this->moduleTools->isReadOnly($entry[0], $entry[1]) ? Scope::READ : Scope::WRITE;
   }
 
   /**
@@ -193,7 +194,12 @@ final class ToolRegistry implements ResetInterface
       {
         foreach ($this->moduleTools->names($definition) as $name => $action)
         {
-          // Two MCP modules cannot give the same name (McpModulePass).
+          // The configuration of two MCP modules cannot give the same name (McpModulePass), the actions of the
+          // providers can
+          if (isset($index[$name]))
+          {
+            throw new \LogicException(\sprintf('Two MCP tools are named "%s" (the MCP modules "%s" and "%s").', $name, $index[$name][0]->getName(), $definition->getName()));
+          }
           $index[$name] = [$definition, $action];
         }
       }

@@ -133,6 +133,8 @@ final class McpKernel extends Kernel
    * @param string|null                         $mcpPath     Configuration "austral_mcp.path", not configured when null
    * @param array<string, mixed>                $mcpConfig   Other options of "austral_mcp" (host)
    * @param array<string, mixed>                $adminConfig Other options of "austral_admin" (host, path)
+   * @param list<class-string>                  $providers   Providers of module actions of the application
+   *                                                         (McpModuleActionProviderInterface, autoconfigured)
    */
   public function __construct(
     string $environment,
@@ -142,6 +144,7 @@ final class McpKernel extends Kernel
     private readonly ?string $mcpPath = null,
     private readonly array $mcpConfig = [],
     private readonly array $adminConfig = [],
+    private readonly array $providers = [],
   ) {
     parent::__construct($environment, $debug);
   }
@@ -198,7 +201,7 @@ final class McpKernel extends Kernel
       __FILE__,
     ]);
 
-    return sys_get_temp_dir().'/austral-mcp-tests/'.hash('xxh128', serialize([$this->mcpModules, $this->oauth, $this->mcpPath, $this->mcpConfig, $this->adminConfig, $files])).'/cache';
+    return sys_get_temp_dir().'/austral-mcp-tests/'.hash('xxh128', serialize([$this->mcpModules, $this->oauth, $this->mcpPath, $this->mcpConfig, $this->adminConfig, $this->providers, $files])).'/cache';
   }
 
   /**
@@ -351,6 +354,12 @@ final class McpKernel extends Kernel
       $container->register(NewsObjectRight::class, NewsObjectRight::class)->addTag('austral.admin.object_right');
       // A tool of the application: tagged austral.mcp.tool by the autoconfiguration of the bundle
       $container->register(StatsTool::class, StatsTool::class)->setAutoconfigured(true);
+      // The providers of module actions of the test: tagged austral.mcp.module_action_provider by the
+      // autoconfiguration of the bundle
+      foreach ($this->providers as $provider)
+      {
+        $container->register($provider, $provider)->setAutowired(true)->setAutoconfigured(true);
+      }
 
       $container->register('austral.mcp.tests.rate_limiter_storage', InMemoryStorage::class);
 

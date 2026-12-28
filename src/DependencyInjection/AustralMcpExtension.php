@@ -19,6 +19,7 @@ use Austral\McpBundle\Entity\Interfaces\McpOAuthAuthorizationInterface;
 use Austral\McpBundle\Entity\Interfaces\McpOAuthClientInterface;
 use Austral\McpBundle\Entity\Interfaces\McpOAuthCodeInterface;
 use Austral\McpBundle\Entity\Interfaces\McpOAuthTokenInterface;
+use Austral\McpBundle\Module\Action\McpModuleActionProviderInterface;
 use Austral\McpBundle\Tool\McpToolInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
@@ -55,6 +56,11 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
    * Tag of the tools that are not based on a module (McpToolInterface).
    */
   public const string TAG_TOOL = 'austral.mcp.tool';
+
+  /**
+   * Tag of the providers of actions of the MCP modules (McpModuleActionProviderInterface).
+   */
+  public const string TAG_MODULE_ACTION_PROVIDER = 'austral.mcp.module_action_provider';
 
   /**
    * Rate limiter of the registration of the OAuth clients (framework.rate_limiter), by client IP.
@@ -157,8 +163,9 @@ class AustralMcpExtension extends Extension implements PrependExtensionInterface
       $loader->load('bridge/admin.yaml');
     }
 
-    // The only automatic configuration: the tools of the application are tagged.
+    // The only automatic configuration: the tools and the providers of module actions of the application are tagged.
     $container->registerForAutoconfiguration(McpToolInterface::class)->addTag(self::TAG_TOOL);
+    $container->registerForAutoconfiguration(McpModuleActionProviderInterface::class)->addTag(self::TAG_MODULE_ACTION_PROVIDER);
   }
 
   /**

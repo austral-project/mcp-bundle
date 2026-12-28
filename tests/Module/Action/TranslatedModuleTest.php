@@ -13,11 +13,15 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Tests\Module\Action;
 
+use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\McpBundle\Exception\McpToolException;
+use Austral\McpBundle\Module\EntityLanguage;
+use Austral\McpBundle\Module\ModuleEntities;
 use Austral\McpBundle\Tests\Fixtures\Entity\Page;
 use Austral\McpBundle\Tests\Fixtures\Entity\PageTranslate;
 use Austral\McpBundle\Tests\Fixtures\McpKernel;
 use Austral\McpBundle\Tests\Fixtures\McpTestCase;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Austral Translated Module Test.
@@ -218,6 +222,26 @@ final class TranslatedModuleTest extends McpTestCase
     $items = $this->listItems([]);
     self::assertSame(['label' => 'Hello', 'language' => 'en', 'languages' => ['en', 'fr']], $items[$both->getId()]);
     self::assertSame(['label' => 'Salut', 'language' => 'fr', 'languages' => ['fr']], $items[$french->getId()]);
+  }
+
+  public function testTheLanguageIsAppliedToAModule(): void
+  {
+    $page = $this->page(['fr' => 'Bonjour', 'en' => 'Hello']);
+    $this->login('root');
+    $module = $this->service(ModuleFactory::class)->create('page');
+    $request = $this->service(RequestStack::class)->getCurrentRequest();
+    self::assertNotNull($request);
+    $page = $this->service(ModuleEntities::class)->findInModule($module, $request, (string) $page->getId());
+    self::assertInstanceOf(Page::class, $page);
+
+    // For an extra action, which gets the module of the admin (McpModuleActionInterface::execute())
+    $translated = EntityLanguage::applyToModule($module, $page, 'en');
+    self::assertSame('en', $translated->getLanguage());
+    self::assertNull($module->getLanguage(), 'A copy of the module.');
+    self::assertSame('en', $page->getTranslateCurrent()?->getLanguage());
+    self::assertSame('Hello', $this->service(ModuleEntities::class)->formInModule($translated, $request, $page)->get('title')->getData());
+    self::assertSame($module, EntityLanguage::applyToModule($module, $page, null));
+    self::assertSame($module, EntityLanguage::applyToModule($module, new \stdClass(), 'en'));
   }
 
   /**

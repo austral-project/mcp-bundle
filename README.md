@@ -179,7 +179,7 @@ $formMapper->add(TextField::create('metaTitle', [
 
 ### Extra actions of a module
 
-An extra action is exposed as the tool `<module>_<name>` (lowercase name, not `list`, `get` or `update`). It is a service, or a class without arguments registered by the bundle, implementing `Austral\McpBundle\Module\Action\McpModuleActionInterface`. It is listed and run only when the user is granted the action of the admin module it needs:
+An extra action is exposed as the tool `<module>_<name>` (lowercase name, not `list`, `get` or `update`); `false` disables an action of a provider for the module (see [Module action providers](#module-action-providers)). It is a service, or a class without arguments registered by the bundle, implementing `Austral\McpBundle\Module\Action\McpModuleActionInterface`. It is listed and run only when the user is granted the action of the admin module it needs:
 
 ```php
 use Austral\AdminBundle\Module\Module;
@@ -212,6 +212,44 @@ final class PublishAction implements McpModuleActionInterface
   }
 }
 ```
+
+### Module action providers
+
+A bundle (or the application) can give extra actions to the MCP modules without configuration, from the class of their entities: below, `<module>_summary` on every module of news articles, whatever its name. A provider is a service implementing `Austral\McpBundle\Module\Action\McpModuleActionProviderInterface`, tagged `austral.mcp.module_action_provider` (automatic for the services of the application implementing it; in a bundle, add the tag explicitly):
+
+```php
+use Austral\McpBundle\Module\Action\McpModuleActionProviderInterface;
+use Austral\McpBundle\Module\McpModuleDefinition;
+
+final class NewsActionProvider implements McpModuleActionProviderInterface
+{
+  public function __construct(private readonly SummaryAction $summary)
+  {
+  }
+
+  public function getActions(McpModuleDefinition $definition, string $entityClass): array
+  {
+    return is_a($entityClass, News::class, true) ? ['summary' => $this->summary] : [];
+  }
+}
+```
+
+- `getActions()` is called once per module and per request, when the tools are indexed: before any right is checked and without request. Decide on the definition of the module and the class of its entities only; never read the database there. The names are lowercase words (`[a-z][a-z0-9_-]*`), never `list`, `get` or `update`.
+- An action of the configuration (`extra_actions`) has priority: a provider action with the same name is ignored for this module. Two providers that give the same name to a module, an invalid name, or a tool name already used by another module are an error (`\LogicException`).
+- `false` disables an action of a provider for one module; the generic actions (`actions`) do not: `actions: { get: false }` removes `<module>_get`, never an action of a provider.
+
+  ```yaml
+  austral_mcp:
+    modules:
+      news:
+        admin_module: news
+        extra_actions:
+          summary: false   # no tool news_summary, whatever the providers give
+  ```
+- An action is a `McpModuleActionInterface`, run as an extra action of the configuration (`execute(Module $module, Request $request, array $arguments)`, the right of `getRequiredAction()`).
+- An action whose tool depends on the module implements `McpModuleAwareActionInterface`: `forModule(ModuleContext $context)` is called when the tool is built (its right checked), with the MCP module (its definition and its excluded fields, its module of the admin, the request, its name), and returns the action for this module (its input schema, its description: read from the form of the module, for example) or `null` when the module has nothing for it (no tool). The action returned keeps the class of the action given by the provider (the scope of the tool is decided on it): another class is an error (`\LogicException`).
+- An action that only reads implements `McpReadOnlyModuleActionInterface` (nothing more to implement): the scope `mcp:read` is enough, and its tool is annotated read only (`readOnlyHint`).
+- To read the entities and the form of the module as the generic tools do, use the variants of `Module\ModuleEntities` that take the module of the admin and the request: `findInModule()` (the restrictions and the rights by object of the module) and `formInModule()` (`FormPage::createForm()`, method `PATCH`, without CSRF token); for a translated entity, `EntityLanguage::applyToModule()` gives the module of a language.
 
 ### Tools without module
 
@@ -362,8 +400,8 @@ The scopes restrict an OAuth token, on top of the rights of the user in the admi
 
 | Scope | Tools |
 |---|---|
-| `mcp:read` | `<module>_list`, `<module>_get`, the tools implementing `McpReadOnlyToolInterface` |
-| `mcp:write` | Every tool, `<module>_update`, the extra actions and the other tools without module included (it includes `mcp:read`) |
+| `mcp:read` | `<module>_list`, `<module>_get`, the extra actions implementing `McpReadOnlyModuleActionInterface`, the tools implementing `McpReadOnlyToolInterface` |
+| `mcp:write` | Every tool, `<module>_update`, the other extra actions and the other tools without module included (it includes `mcp:read`) |
 
 The user may grant the reading only on the page of the consent. A tool that needs a scope the token has not is not listed, and its call is answered `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="mcp:write", resource_metadata="…"`, so that the client asks the user for more. `offline_access` is accepted (announced by the authorization server only). A personal access token has every scope.
 
@@ -376,7 +414,7 @@ Each MCP module gives its own tools, one by action (no generic tool taking the m
 | `<module>_list` | The entities, page by page (`page`, `limit`: 20 by default, 100 at most), with their id and their label; `search` looks in the id and the text fields exposed by the module (of one or several lines, not the wysiwyg ones). The order is the one of the list of the admin, then the identifier. Returns `items`, `page`, `limit`, `total`, `pages`. | `list` (`ModuleAction::LIST`) |
 | `<module>_get` | The fields of one entity by its `id`: `id`, `label`, `fields`. | `edit` (`ModuleAction::EDIT`), as the admin shows these fields only in the form |
 | `<module>_update` | Changes some `fields` of one entity by its `id`: only the fields sent are changed, the others keep their value. Returns the entity as `<module>_get` does. | `edit` (`ModuleAction::EDIT`) |
-| `<module>_<extra action>` | The extra action. | The one of `getRequiredAction()` |
+| `<module>_<extra action>` | The extra action, of the configuration or of a provider. | The one of `getRequiredAction()` |
 
 A tool is listed and run only when the user can access the admin (`ROLE_ADMIN_ACCESS`) and is granted its right on the module (`Module::isGranted()`, the same roles and voters as the admin). The entities are read with the queries of the admin: the restrictions of the module apply. The rights by object of admin-bundle (`objectRights`) apply too: an entity that the user does not see, or cannot edit, is "not found" for `<module>_get` and `<module>_update`. The description of `<module>_list` points to `<module>_get` only when the user has this tool (action `get` enabled and right `edit`).
 
@@ -443,3 +481,5 @@ MIT, see [LICENSE](LICENSE).
 ## Credits
 
 Created by [Matthieu Beurel](https://www.mbeurel.com). Sponsored by [Yipikai Studio](https://yipikai.studio).
+
+Austral V4 is designed and maintained by Matthieu Beurel. Parts of the code, tests and documentation were written with the assistance of Claude (Anthropic); every change is reviewed by the maintainer.

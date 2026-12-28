@@ -20,9 +20,10 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * The scopes of the MCP server, on top of the rights of the user in the admin (never more):
  *
- *   - mcp:read: the tools that read (<module>_list, <module>_get, the tools implementing McpReadOnlyToolInterface);
- *   - mcp:write: every tool, the tools that change the content included (<module>_update, the extra actions, the
- *     other tools without module). It includes mcp:read (a broader scope implies the narrower one, as the MCP
+ *   - mcp:read: the tools that read (<module>_list, <module>_get, the extra actions implementing
+ *     McpReadOnlyModuleActionInterface, the tools implementing McpReadOnlyToolInterface);
+ *   - mcp:write: every tool, the tools that change the content included (<module>_update, the other extra actions,
+ *     the other tools without module). It includes mcp:read (a broader scope implies the narrower one, as the MCP
  *     specification asks).
  *
  * offline_access is announced by the authorization server only (a client asks for it to get a refresh token), never

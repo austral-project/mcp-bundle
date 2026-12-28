@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Module;
 
+use Austral\AdminBundle\Module\Module;
 use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\McpBundle\Exception\McpToolException;
 use Austral\McpBundle\Translation\McpTranslator;
@@ -175,6 +176,29 @@ final class EntityLanguage
     $object->setCurrentLanguage($language);
 
     return $context->withLanguage($language);
+  }
+
+  /**
+   * applyToModule
+   * apply() for an extra action, which gets the module of the admin instead of a ModuleContext: the language is set
+   * on the entity and on a copy of the module (FormPage::createForm() applies it to the entity).
+   *
+   * @param Module      $module
+   * @param object      $object
+   * @param string|null $language
+   *
+   * @return Module The module of the language, $module itself when the entity is not translated or no language is
+   *                given
+   */
+  public static function applyToModule(Module $module, object $object, ?string $language): Module
+  {
+    if (!$object instanceof TranslateMasterInterface || null === $language)
+    {
+      return $module;
+    }
+    $object->setCurrentLanguage($language);
+
+    return $module->withLanguage($language);
   }
 
   /**

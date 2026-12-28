@@ -37,7 +37,8 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  *       fields:
  *         exclude:            fields of the form not exposed
  *         descriptions:       field => description for the AI, added to the help of the field
- *       extra_actions:        name => service or class implementing McpModuleActionInterface
+ *       extra_actions:        name => service or class implementing McpModuleActionInterface, false to disable
+ *                             an action given by a provider (McpModuleActionProviderInterface)
  *   oauth:                    authorization server of the MCP server (OAuth 2.1), for the connectors of the AI
  *     enabled:                false by default: the personal access tokens only
  *     access_token_lifetime:  seconds, 1 hour by default (5 minutes to 1 day)
@@ -151,7 +152,7 @@ class Configuration implements ConfigurationInterface
                 ->end()
               ->end()
               ->arrayNode('extra_actions')
-                ->info('Name => service id or class implementing McpModuleActionInterface')
+                ->info('Name => service id or class implementing McpModuleActionInterface; false disables an action given to the module by a provider (McpModuleActionProviderInterface)')
                 ->useAttributeAsKey('name')
                 ->normalizeKeys(false)
                 ->scalarPrototype()->cannotBeEmpty()->end()

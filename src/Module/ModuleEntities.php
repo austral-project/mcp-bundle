@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\McpBundle\Module;
 
+use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Page\EntityQuery;
 use Austral\AdminBundle\Page\FormPage;
@@ -24,6 +25,7 @@ use Austral\McpBundle\Schema\ExposedField;
 use Austral\McpBundle\Schema\FieldSchemaFactory;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormRegistryInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -33,7 +35,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Admin, of the listeners and of the variants apply), with the form of the admin module built and saved by
  * FormPage of admin-bundle (the events of the admin are dispatched). The form is submitted with the method PATCH
  * (the fields that are not sent keep their value) and without CSRF token (the MCP calls are authenticated by an
- * access token, never by a cookie).
+ * access token, never by a cookie). The extra actions, which get the module of the admin and the request instead of
+ * a ModuleContext, use the variants findInModule() and formInModule().
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -84,15 +87,34 @@ final class ModuleEntities
    */
   public function find(ModuleContext $context, string $id, string $action = ModuleAction::LIST): object
   {
+    return $this->findInModule($context->getModule(), $context->getRequest(), $id, $action);
+  }
+
+  /**
+   * findInModule
+   * find() for an extra action, which gets the module of the admin and the request (McpModuleActionInterface).
+   *
+   * @param Module  $module
+   * @param Request $request
+   * @param string  $id
+   * @param string  $action  Action done on the entity, for the rights by object of the module (ObjectAccess)
+   *
+   * @return object
+   *
+   * @throws McpToolException when the entity does not exist, is outside the restrictions of the module or the action is
+   *                          refused on it by the rights by object
+   */
+  public function findInModule(Module $module, Request $request, string $id, string $action = ModuleAction::LIST): object
+  {
     try
     {
-      $object = $this->query->find($context->getModule(), $context->getRequest(), $id);
+      $object = $this->query->find($module, $request, $id);
     }
     catch (NotFoundHttpException $exception)
     {
       throw new McpToolException('mcp.errors.not_found', ['%id%' => $id], [], $exception);
     }
-    if (!$context->getModule()->isGranted($action, $object))
+    if (!$module->isGranted($action, $object))
     {
       throw new McpToolException('mcp.errors.not_found', ['%id%' => $id]);
     }
@@ -139,7 +161,22 @@ final class ModuleEntities
    */
   public function form(ModuleContext $context, ?object $object = null): FormInterface
   {
-    $module = $context->getModule();
+    return $this->formInModule($context->getModule(), $context->getRequest(), $object);
+  }
+
+  /**
+   * formInModule
+   * form() for an extra action, which gets the module of the admin and the request (McpModuleActionInterface). For
+   * a translated entity, give the module of its language (EntityLanguage::applyToModule()).
+   *
+   * @param Module      $module
+   * @param Request     $request
+   * @param object|null $object
+   *
+   * @return FormInterface<mixed>
+   */
+  public function formInModule(Module $module, Request $request, ?object $object = null): FormInterface
+  {
     $options = ['method' => self::FORM_METHOD];
     // "csrf_protection" exists only when the CSRF extension of the form component is enabled.
     if ($this->formRegistry->getType(AustralFormType::class)->getOptionsResolver()->isDefined('csrf_protection'))
@@ -147,7 +184,7 @@ final class ModuleEntities
       $options['csrf_protection'] = false;
     }
 
-    return $this->formPage->createForm($module, $context->getRequest(), $object ?? $this->formPage->newObject($module), false, $options);
+    return $this->formPage->createForm($module, $request, $object ?? $this->formPage->newObject($module), false, $options);
   }
 
   /**

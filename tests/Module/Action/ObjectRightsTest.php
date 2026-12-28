@@ -14,11 +14,15 @@ declare(strict_types=1);
 namespace Austral\McpBundle\Tests\Module\Action;
 
 use Austral\AdminBundle\Module\ModuleAction;
+use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\McpBundle\Exception\McpToolException;
+use Austral\McpBundle\Module\ModuleEntities;
 use Austral\McpBundle\Tests\Fixtures\Admin\NewsAdmin;
+use Austral\McpBundle\Tests\Fixtures\Entity\News;
 use Austral\McpBundle\Tests\Fixtures\McpKernel;
 use Austral\McpBundle\Tests\Fixtures\McpTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
@@ -137,5 +141,40 @@ final class ObjectRightsTest extends McpTestCase
 
     $this->login('root');
     self::assertIsArray($this->tool($tool)->execute($arguments));
+  }
+
+  /**
+   * testTheVariantsWithTheModuleKeepTheRightsByObject
+   * findInModule() and formInModule(), for the extra actions: the same rights by object.
+   *
+   * @return void
+   */
+  public function testTheVariantsWithTheModuleKeepTheRightsByObject(): void
+  {
+    $mine = $this->news(['title' => 'Mine']);
+    $locked = $this->news(['title' => 'Locked']);
+    $other = $this->news(['title' => 'Other']);
+    $this->login('editor');
+    $entities = $this->service(ModuleEntities::class);
+    $module = $this->service(ModuleFactory::class)->create('news');
+    $request = $this->service(RequestStack::class)->getCurrentRequest();
+    self::assertNotNull($request);
+
+    $found = $entities->findInModule($module, $request, (string) $mine->getId(), ModuleAction::EDIT);
+    self::assertInstanceOf(News::class, $found);
+    self::assertSame('Mine', $entities->formInModule($module, $request, $found)->get('title')->getData());
+    self::assertInstanceOf(News::class, $entities->findInModule($module, $request, (string) $locked->getId()), 'Listed, not changed.');
+    foreach ([[$locked, ModuleAction::EDIT], [$other, ModuleAction::LIST]] as [$news, $action])
+    {
+      try
+      {
+        $entities->findInModule($module, $request, (string) $news->getId(), $action);
+        self::fail('The news is refused by the rights by object.');
+      }
+      catch (McpToolException $exception)
+      {
+        self::assertSame('mcp.errors.not_found', $exception->getMessageKey());
+      }
+    }
   }
 }

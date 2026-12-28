@@ -31,7 +31,7 @@ final class McpModuleRegistry
   /**
    * McpModuleRegistry constructor
    *
-   * @param array<string, array{name: string, admin_module: string, description?: string|null, actions?: list<string>, exclude?: list<string>, descriptions?: array<string, string>, extra_actions?: array<string, string>}> $rawDefinitions Normalized definitions by name, in configuration order
+   * @param array<string, array{name: string, admin_module: string, description?: string|null, actions?: list<string>, exclude?: list<string>, descriptions?: array<string, string>, extra_actions?: array<string, string>, disabled_actions?: list<string>}> $rawDefinitions Normalized definitions by name, in configuration order
    */
   public function __construct(private readonly array $rawDefinitions = [])
   {

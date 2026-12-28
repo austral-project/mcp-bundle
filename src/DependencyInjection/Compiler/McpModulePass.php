@@ -16,6 +16,7 @@ namespace Austral\McpBundle\DependencyInjection\Compiler;
 use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\McpBundle\DependencyInjection\AustralMcpExtension;
 use Austral\McpBundle\Module\Action\McpModuleActionInterface;
+use Austral\McpBundle\Module\Action\McpModuleActionProviderInterface;
 use Austral\McpBundle\Module\McpModuleDefinition;
 use Austral\McpBundle\Module\McpModuleRegistry;
 use Austral\McpBundle\Module\ModuleToolFactory;
@@ -34,8 +35,9 @@ use Symfony\Component\DependencyInjection\Reference;
  * Reads "austral_mcp.modules" once, at the compilation of the container, after ModuleRegistryPass of admin-bundle
  * (the modules of the admin are known): each MCP module must reference an existing module of entities of the
  * admin ("admin_module", its path), its extra actions must be services or classes implementing
- * McpModuleActionInterface, the names of their tools must be valid and unique, and the services tagged
- * "austral.mcp.tool" must implement McpToolInterface. A mistake in the configuration fails here, not on a request.
+ * McpModuleActionInterface (or false, to disable an action of a provider for the module), the names of their tools must be valid and unique, and the services tagged
+ * "austral.mcp.tool" must implement McpToolInterface, those tagged "austral.mcp.module_action_provider"
+ * McpModuleActionProviderInterface. A mistake in the configuration fails here, not on a request.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -45,11 +47,6 @@ final class McpModulePass implements CompilerPassInterface
    * Priority of the pass (before optimization): after ModuleRegistryPass (0).
    */
   public const int PRIORITY = -10;
-
-  /**
-   * Names of the extra actions: a lowercase word, not a generic action.
-   */
-  private const string ACTION_PATTERN = '/^[a-z][a-z0-9_-]*$/D';
 
   /**
    * {@inheritDoc}
@@ -89,12 +86,15 @@ final class McpModulePass implements CompilerPassInterface
       }
     }
 
-    foreach (array_keys($container->findTaggedServiceIds(AustralMcpExtension::TAG_TOOL)) as $id)
+    foreach ([AustralMcpExtension::TAG_TOOL => McpToolInterface::class, AustralMcpExtension::TAG_MODULE_ACTION_PROVIDER => McpModuleActionProviderInterface::class] as $tag => $interface)
     {
-      $class = $this->serviceClass($container, (string) $id);
-      if (!is_a($class, McpToolInterface::class, true))
+      foreach (array_keys($container->findTaggedServiceIds($tag)) as $id)
       {
-        throw new InvalidArgumentException(\sprintf('The service "%s" tagged "%s" must implement %s.', $id, AustralMcpExtension::TAG_TOOL, McpToolInterface::class));
+        $class = $this->serviceClass($container, (string) $id);
+        if (!is_a($class, $interface, true))
+        {
+          throw new InvalidArgumentException(\sprintf('The service "%s" tagged "%s" must implement %s.', $id, $tag, $interface));
+        }
       }
     }
 
@@ -115,7 +115,7 @@ final class McpModulePass implements CompilerPassInterface
    * @param array<array-key, mixed>  $adminModules Definitions of the modules of the admin, by path
    * @param array<string, Reference> $extraActions References of the extra actions, by service id
    *
-   * @return array{name: string, admin_module: string, description: string|null, actions: list<string>, exclude: list<string>, descriptions: array<string, string>, extra_actions: array<string, string>}
+   * @return array{name: string, admin_module: string, description: string|null, actions: list<string>, exclude: list<string>, descriptions: array<string, string>, extra_actions: array<string, string>, disabled_actions: list<string>}
    *
    * @throws InvalidArgumentException when the admin module or the name of a tool is not valid
    */
@@ -160,6 +160,7 @@ final class McpModulePass implements CompilerPassInterface
       'exclude' => array_values(array_unique(array_map('strval', \is_array($fields['exclude'] ?? null) ? $fields['exclude'] : []))),
       'descriptions' => array_map('strval', \is_array($fields['descriptions'] ?? null) ? $fields['descriptions'] : []),
       'extra_actions' => $extras,
+      'disabled_actions' => $this->disabledActions($module),
     ];
   }
 
@@ -187,7 +188,7 @@ final class McpModulePass implements CompilerPassInterface
    * @param array<array-key, mixed>  $module
    * @param array<string, Reference> $extraActions References of the extra actions of all the modules, by service id
    *
-   * @return array<string, string> Name => service id
+   * @return array<string, string> Name => service id, the actions disabled (false) aside
    *
    * @throws InvalidArgumentException when the name of an extra action is not valid
    */
@@ -197,9 +198,14 @@ final class McpModulePass implements CompilerPassInterface
     foreach (\is_array($module['extra_actions'] ?? null) ? $module['extra_actions'] : [] as $action => $id)
     {
       $action = (string) $action;
-      if (1 !== preg_match(self::ACTION_PATTERN, $action) || \in_array($action, McpModuleDefinition::ACTIONS, true))
+      if (1 !== preg_match(McpModuleDefinition::EXTRA_ACTION_PATTERN, $action) || \in_array($action, McpModuleDefinition::ACTIONS, true))
       {
         throw new InvalidArgumentException(\sprintf('The extra action "%s" of the MCP module "%s" is not a valid name (lowercase letters, digits, "_", "-"; not %s).', $action, $name, implode(', ', McpModuleDefinition::ACTIONS)));
+      }
+      if (false === $id)
+      {
+        // An action of a provider disabled for this module (disabledActions())
+        continue;
       }
       $id = \is_string($id) ? $id : '';
       $this->registerExtraAction($container, $name, $action, $id);
@@ -208,6 +214,29 @@ final class McpModulePass implements CompilerPassInterface
     }
 
     return $extras;
+  }
+
+  /**
+   * disabledActions
+   * The actions of the providers (McpModuleActionProviderInterface) disabled for the module: the extra actions set to
+   * false (their names are checked by extraActions()).
+   *
+   * @param array<array-key, mixed> $module
+   *
+   * @return list<string>
+   */
+  private function disabledActions(array $module): array
+  {
+    $disabled = [];
+    foreach (\is_array($module['extra_actions'] ?? null) ? $module['extra_actions'] : [] as $action => $id)
+    {
+      if (false === $id)
+      {
+        $disabled[] = (string) $action;
+      }
+    }
+
+    return $disabled;
   }
 
   /**

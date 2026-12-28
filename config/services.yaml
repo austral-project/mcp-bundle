@@ -59,6 +59,10 @@ services:
       $requestStack: '@request_stack'
       $authorizationChecker: '@security.authorization_checker'
       $translator: '@Austral\McpBundle\Translation\McpTranslator'
+      # The actions given to the modules by the bundles and the application (McpModuleActionProviderInterface)
+      $providers: !tagged_iterator austral.mcp.module_action_provider
+    tags:
+      - { name: kernel.reset, method: reset }
 
 ##### Tools of the request (built at their first use, forgotten by kernel.reset)
   Austral\McpBundle\Tool\ToolRegistry:

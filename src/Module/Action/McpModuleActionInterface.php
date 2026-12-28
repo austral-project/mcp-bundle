@@ -20,9 +20,10 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Austral Mcp Module Action Interface.
  *
- * An extra action of an MCP module ("extra_actions" of austral_mcp.modules), exposed as the tool
- * <module>_<name>. It is listed and run only when the action of the admin module it needs is granted to the user
- * (Module::isGranted(), the same rights as the admin).
+ * An extra action of an MCP module ("extra_actions" of austral_mcp.modules, or given by a
+ * McpModuleActionProviderInterface), exposed as the tool <module>_<name>. It is listed and run only when the action
+ * of the admin module it needs is granted to the user (Module::isGranted(), the same rights as the admin). It needs
+ * the scope mcp:write of an OAuth token, unless it implements McpReadOnlyModuleActionInterface.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
