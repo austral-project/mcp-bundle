@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Navigation of the admin: the position of the module MCP is 1020 (2100 before), after the security and the API
 - `<module>_get` and `<module>_update`: with the rights by object of admin-bundle (`objectRights`), an entity on which the user is not granted the right `edit` is refused with the error of an unknown id (`mcp.errors.not_found`). `ModuleEntities::find()` takes the action as third argument (`list` by default); needs the admin-bundle of this change
 - "My account": each token is a collapsible `Austral:Card`, closed, its name and its state in the header; a revoked token can be deleted (`AccountTokenController::delete()`, route `austral_mcp_admin_token_delete`, `POST` and the CSRF token of the admin)
 - "My account": the blocks of the tokens and of the connected applications are with the fieldsets of the account, in the container of its fields (`#form`): they use the blocks `form_fieldsets` and `form_after` of the form page of admin-bundle (it overrode `content` and `body`).

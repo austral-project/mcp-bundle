@@ -21,7 +21,7 @@ austral_admin:
       picto:                      austral-picto/plug
       route:                      mcp
       navigation:
-        position:                 2100
+        position:                 1020
       children:
         tokens:
           name:                   MCP tokens
