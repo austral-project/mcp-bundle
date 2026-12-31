@@ -114,6 +114,9 @@ final class OAuthDisabledTest extends McpTestCase
     self::assertResponseIsSuccessful();
     self::assertCount(1, $crawler->filterXPath("//section[contains(@class, 'austral-mcp-tokens')]"));
     self::assertCount(0, $crawler->filterXPath("//section[contains(@class, 'austral-mcp-applications')]"));
+    // Nor the URL of the MCP server and the steps to connect an AI with OAuth
+    self::assertCount(0, $crawler->filterXPath("//*[@id='austral-mcp-server-url']"));
+    self::assertStringNotContainsString('Connect an AI', (string) $this->client->getResponse()->getContent());
   }
 
   public function testTheModuleOfTheApplicationsIsDisabled(): void

@@ -23,6 +23,7 @@ use Austral\McpBundle\OAuth\Scope;
 use Austral\McpBundle\Security\AccessTokenIssuer;
 use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
@@ -37,7 +38,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  *
  * When OAuth is enabled, the block "Connected applications" too: the OAuth authorizations of the user of the session
  * (application, host of its redirect URIs, scopes, dates, state) and the buttons of their revocation, sent to
- * AccountApplicationController.
+ * AccountApplicationController. Above them, how to connect an AI with OAuth: the URL of the MCP server
+ * (OAuthEndpoints::resource(), on the host of the MCP server with austral_mcp.host), to copy, and the steps.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -122,6 +124,7 @@ final class AccountPageListener
       'name_max_length' => AccessTokenIssuer::NAME_MAX_LENGTH,
       'date_format' => AccessTokenAdmin::DATE_FORMAT,
       'applications' => $this->applications($user),
+      'server_url' => $this->serverUrl(),
     ]]);
     $event->setTemplate(self::TEMPLATE);
   }
@@ -156,5 +159,29 @@ final class AccountPageListener
     }
 
     return $applications;
+  }
+
+  /**
+   * serverUrl
+   * The URL of the MCP server to give to an AI connected with OAuth: the route of the MCP server, on its host
+   * (austral_mcp.host) or else on the host of the request.
+   *
+   * @return string|null Null when OAuth is disabled, or when the URL cannot be generated (the routes of the bundle
+   *                     are not imported): the block then has no URL nor steps
+   */
+  private function serverUrl(): ?string
+  {
+    if (!$this->endpoints->isEnabled())
+    {
+      return null;
+    }
+    try
+    {
+      return $this->endpoints->resource();
+    }
+    catch (RoutingException)
+    {
+      return null;
+    }
   }
 }

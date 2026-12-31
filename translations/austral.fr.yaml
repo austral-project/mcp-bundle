@@ -84,6 +84,15 @@ mcp:
         invalid_redirect_uri:                   "L'adresse de retour de l'application n'est pas autorisée par le site : rien ne lui a été transmis."
     applications:
       title:                                    "Applications connectées"
+      connect:                                  "Connecter une IA"
+      server_url:                               "Adresse du serveur MCP"
+      server_url_help:                          "L'adresse à donner à votre IA pour la connecter au site."
+      copy_url:                                 "Copier l'adresse"
+      steps:
+        add:                                    "Dans votre IA (Claude, ChatGPT, Mistral…), ajoutez un connecteur MCP personnalisé."
+        paste:                                  "Collez l'adresse du serveur MCP ci-dessus."
+        authorize:                              "Connectez-vous avec votre compte du site, puis autorisez l'accès : décochez « Écriture » pour ne donner que la lecture."
+      token_help:                               "Pour un outil sans OAuth, utilisez plutôt un jeton personnel (encart « Jetons MCP » ci-dessus)."
       help:                                     "Les applications (Claude, ChatGPT…) que vous avez autorisées à se connecter au serveur MCP du site avec votre compte. Révoquez une application que vous n'utilisez plus : elle perd son accès immédiatement."
       none:                                     "Aucune application n'est connectée avec votre compte."
       unnamed:                                  "Application sans nom"

@@ -84,6 +84,15 @@ mcp:
         invalid_redirect_uri:                   "The return address of the application is not allowed by the site: nothing was given to it."
     applications:
       title:                                    "Connected applications"
+      connect:                                  "Connect an AI"
+      server_url:                               "URL of the MCP server"
+      server_url_help:                          "The address to give to your AI to connect it to the site."
+      copy_url:                                 "Copy the URL"
+      steps:
+        add:                                    "In your AI (Claude, ChatGPT, Mistral…), add a custom MCP connector."
+        paste:                                  "Paste the URL of the MCP server above."
+        authorize:                              "Log in with your account of the site, then allow the access: uncheck \"Write\" to give a read-only access."
+      token_help:                               "For a tool without OAuth, use a personal access token instead (block \"MCP tokens\" above)."
       help:                                     "The applications (Claude, ChatGPT…) you allowed to connect to the MCP server of the site with your account. Revoke an application you no longer use: it loses its access at once."
       none:                                     "No application is connected with your account."
       unnamed:                                  "Unnamed application"

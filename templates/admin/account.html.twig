@@ -8,7 +8,9 @@
 # application overrides it). Variable austral_mcp_tokens: parent (that template), tokens (the tokens of the user of
 # the session: id, name, prefix, createdAt, expiresAt, lastUsedAt, revokedAt, state), default_days, max_days,
 # name_max_length, date_format, applications (the OAuth authorizations of the user of the session: id, name, hosts,
-# scopes, createdAt, lastUsedAt, revokedAt, state; null when OAuth is disabled: no block "Connected applications").
+# scopes, createdAt, lastUsedAt, revokedAt, state; null when OAuth is disabled: no block "Connected applications"),
+# server_url (the URL of the MCP server, on its host with austral_mcp.host; null when OAuth is disabled or when it
+# cannot be generated: no URL nor steps).
 #
 # The block is after the fieldsets of the account (block form_fieldsets), so in the form of the account: its fields and buttons belong
 # to the forms of the tokens with their attribute "form", and these forms (POST, CSRF token of the admin) are after
@@ -16,6 +18,9 @@
 # confirmed by the confirmation modal of the layout (data-confirm on its form). Never the token nor its hash: only
 # its prefix. Each token is a collapsible card, closed: its name and its state in the header; a revoked token can be deleted, with a confirmation too. The
 # connected applications are revoked the same way. The name of an application is given by the application itself.
+# Above them, how to connect an AI with OAuth: the URL of the MCP server, read only (without name: never sent with
+# the form of the account), its button "copy" (component Clipboard of design-bundle, data-clipboard: no inline
+# script) and the generic steps.
 # Override it in templates/bundles/AustralMcpBundle/admin/account.html.twig.
 #}
 {%- extends austral_mcp_tokens.parent -%}
@@ -132,6 +137,37 @@
     <section class="austral-mcp-applications" aria-label="{{ 'mcp.oauth.applications.title'|trans }}">
       <twig:Austral:Form:Fieldset id="austral-mcp-applications" name="mcp-applications" label="{{ 'mcp.oauth.applications.title'|trans({}, 'austral')|e }}">
         <twig:block name="content">
+          {%- if (austral_mcp_tokens.server_url ?? null) is not null -%}
+            <li class="austral-mcp-applications-connect">
+              <twig:Austral:Title htmlTag="h3" size="sm" value="{{ 'mcp.oauth.applications.connect'|trans({}, 'austral')|e }}" id="austral-mcp-applications-connect"/>
+            </li>
+            <twig:Austral:Form:Row tag="li" typeField="text" name="austral-mcp-server-url" labelPosition="external">
+              <twig:block name="label_external">
+                <twig:Austral:Form:Label tag="label" for="austral-mcp-server-url" entitled="{{ 'mcp.oauth.applications.server_url'|trans({}, 'austral')|e }}"/>
+              </twig:block>
+              <twig:block name="field">
+                <twig:Austral:Form:Fields:Input type="url" id="austral-mcp-server-url" value="{{ austral_mcp_tokens.server_url }}" datas="{{ {readonly: true, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'austral-mcp-server-url-helper'} }}"/>
+              </twig:block>
+              <twig:block name="helper">
+                <ul id="austral-mcp-server-url-helper" class="helper-content">
+                  <li class="value">{{ 'mcp.oauth.applications.server_url_help'|trans({}, 'austral') }}</li>
+                </ul>
+              </twig:block>
+              <twig:block name="after">
+                <twig:Austral:Button htmlTag="button" type="button" hideEntitled="{{ true }}" size="sm" theme="link" entitled="{{ 'mcp.oauth.applications.copy_url'|trans({}, 'austral') }}" pictoLoad="{{ false }}" class="austral-mcp-server-url-copy" data-clipboard="" data-clipboard-value="{{ austral_mcp_tokens.server_url }}" data-clipboard-message="{{ 'mcp.tokens.created.copied'|trans({}, 'austral') }}">
+                  <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+                </twig:Austral:Button>
+              </twig:block>
+            </twig:Austral:Form:Row>
+            <li class="austral-mcp-applications-steps">
+              <ol aria-labelledby="austral-mcp-applications-connect">
+                {%- for step in ['add', 'paste', 'authorize'] -%}
+                  <li>{{ ('mcp.oauth.applications.steps.' ~ step)|trans({}, 'austral') }}</li>
+                {%- endfor -%}
+              </ol>
+              <twig:Austral:Text size="sm" value="{{ 'mcp.oauth.applications.token_help'|trans({}, 'austral')|e }}"/>
+            </li>
+          {%- endif -%}
           <li class="austral-mcp-applications-help">
             <twig:Austral:Text size="sm" value="{{ 'mcp.oauth.applications.help'|trans({}, 'austral')|e }}"/>
           </li>

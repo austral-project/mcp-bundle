@@ -333,6 +333,18 @@ final class HostTest extends OAuthTestCase
     self::assertSame(200, $status);
   }
 
+  public function testMyAccountGivesTheUrlOfTheServerToConnectAnAi(): void
+  {
+    $this->client->loginUser($this->findUser('editor'), 'austral_admin');
+
+    $crawler = $this->client->request('GET', self::ADMIN.'/me');
+
+    self::assertResponseIsSuccessful();
+    // On the host of the MCP server (austral_mcp.host), not the host of the admin
+    self::assertSame(self::MCP.'/mcp', $crawler->filterXPath("//section[contains(@class, 'austral-mcp-applications')]//input[@id='austral-mcp-server-url']")->attr('value'));
+    self::assertSame(self::MCP.'/mcp', $crawler->filterXPath("//section[contains(@class, 'austral-mcp-applications')]//button[@data-clipboard]")->attr('data-clipboard-value'));
+  }
+
   /**
    * absolute
    * A location of a redirection, absolute (on the host of the admin when relative).

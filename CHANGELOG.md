@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- "My account", block **Connected applications** (OAuth enabled): how to connect an AI, above the help and the list. The URL of the MCP server (`OAuthEndpoints::resource()`, on the host of the MCP server with `austral_mcp.host`) in a read-only field with a button to copy it (component Clipboard of design-bundle, as the created token), and generic steps: add a custom MCP connector in the AI, paste the URL, log in with the account of the site and allow the access (read only by unchecking the writing); a tool without OAuth uses a personal access token. Variable `server_url` of `austral_mcp_tokens` (`AccountPageListener`), null when OAuth is disabled or when the URL cannot be generated (no URL nor steps then). Translations `mcp.oauth.applications.connect`, `server_url`, `server_url_help`, `copy_url`, `steps.*` and `token_help`
+
 ### Changed
 
 - Navigation of the admin: the position of the module MCP is 1020 (2100 before), after the security and the API
