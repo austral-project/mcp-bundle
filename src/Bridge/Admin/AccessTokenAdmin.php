@@ -112,6 +112,7 @@ final class AccessTokenAdmin extends Admin
   {
     $now = $this->clock?->now() ?? new \DateTimeImmutable();
     $event->getMapper()
+      ->setOptions(['row_header' => 'name'])
       ->add(new ValueColumn('user', [
         'label' => 'mcp.tokens.fields.user',
         'getter' => self::user(...),

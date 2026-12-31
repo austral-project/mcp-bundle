@@ -103,6 +103,7 @@ final class OAuthAuthorizationAdmin extends Admin
   public function configureListMapper(ListAdminEvent $event): void
   {
     $event->getMapper()
+      ->setOptions(['row_header' => 'client'])
       ->add(new ValueColumn('user', [
         'label' => 'mcp.oauth.applications.fields.user',
         'getter' => self::user(...),
