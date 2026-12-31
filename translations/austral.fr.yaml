@@ -62,19 +62,22 @@ mcp:
     scopes:
       read:
         short:                                  "Lecture"
-        description:                            "Lecture : lister et lire le contenu que vous pouvez lire dans l'admin."
+        description:                            "Lister et lire le contenu que vous pouvez lire dans l'admin."
       write:
         short:                                  "Écriture"
-        description:                            "Écriture : modifier le contenu que vous pouvez modifier dans l'admin."
+        description:                            "Modifier le contenu que vous pouvez modifier dans l'admin."
     authorize:
       title:                                    "Connecter une application"
       question:                                 "Autoriser %application% à accéder au site ?"
       intro:                                    "L'application %application% demande à agir sur le contenu du site avec votre compte (%user%), par le serveur MCP. Elle n'a jamais plus de droits que vous dans l'admin."
       application:                              "Application"
-      unverified:                               "Nom donné par l'application elle-même, non vérifié : contrôlez l'adresse ci-dessous."
+      name:                                     "Nom"
+      unverified:                               "Le nom est donné par l'application elle-même et n'est pas vérifié : fiez-vous plutôt à son adresse."
+      unverified_short:                         "Non vérifié"
       redirect_help:                            "L'adresse où l'application reçoit l'accès."
       loopback_warning:                         "Cette application fonctionne sur un ordinateur (adresse locale) : n'importe quel programme de cet ordinateur pourrait recevoir l'accès. Ne l'autorisez que si vous venez de lancer la connexion vous-même, depuis une application de confiance."
       scopes:                                   "Droits demandés"
+      read_help:                                "Toujours accordée : toute connexion en a besoin."
       write_help:                               "Décochez pour ne donner que la lecture."
       revocation:                               "Vous pouvez révoquer cet accès à tout moment dans « Mon compte »."
       allow:                                    "Autoriser"

@@ -3,11 +3,19 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # The consent to an application that asks to connect to the MCP server (OAuthAuthorizeController): the name of the
- # application (given by the application itself, not verified), the host of its redirect URI (with a warning for a
- # loopback host), the user and the scopes: the reading always, the writing on a checkbox. The form (POST, CSRF token
- # of the admin) sends the parameters of the request again; "allow" or "deny" (decision). Or the error of a request
- # that cannot be sent back to the application (unknown application, redirect URI not allowed).
+ # The consent to an application that asks to connect to the MCP server (OAuthAuthorizeController), in a card of the
+ # admin (austral-admin-card):
+ #   - the question (Austral:Title) and the introduction (Austral:Text: the application, the user);
+ #   - the application: its name (given by the application itself, not verified: Austral:Status "warning") and the host
+ #     of its redirect URI, as labels and values read only (austral-admin-details of admin-bundle), then a warning for a
+ #     loopback host (notification "warning" of design-bundle, shown in the page, not in the stack of the flashes);
+ #   - the form (POST, CSRF token of the admin, the parameters of the request again): the scopes in a fieldset (its
+ #     legend), a row by scope (Austral:Form:Row: the checkbox, its short label, the description of the scope as
+ #     helper, aria-describedby): the reading always granted (checked and disabled, never sent), the writing on a
+ #     checkbox (unchecked, only the reading is granted); the revocation; the buttons "allow" (decision) and "deny".
+ # Or the error of a request that cannot be sent back to the application (unknown application, redirect URI not
+ # allowed), as a notification "error". All the texts are escaped (the name of the application comes from the
+ # application); no style nor script inline.
  # Variables: heading (translation key of the title), error (translation key, or null), client_name, redirect_host,
  # loopback, user, write (the writing is asked for), parameters, field_write, decision_allow.
  # Override it in templates/bundles/AustralMcpBundle/admin/oauth-authorize.html.twig.
@@ -22,20 +30,36 @@
   <twig:Austral:Headband title="{{ heading|trans }}"/>
 
   <div class="section-theme-secondary">
-    <section class="austral-admin-card austral-mcp-oauth-authorize" aria-labelledby="austral-mcp-oauth-authorize-title">
+    <section class="austral-admin-card austral-mcp-oauth-authorize" {% if error %}aria-label="{{ heading|trans }}"{% else %}aria-labelledby="austral-mcp-oauth-authorize-title"{% endif %}>
       {%- if error -%}
-        <div class="austral-admin-flash austral-admin-flash--error" role="alert">{{ error|trans }}</div>
+        <div class="notification notification-error is-visible austral-mcp-oauth-error" role="alert">
+          <p class="notification-text">{{ error|trans }}</p>
+        </div>
       {%- else -%}
         {%- set application = client_name ?? 'mcp.oauth.applications.unnamed'|trans -%}
-        <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'mcp.oauth.authorize.question'|trans({'%application%': application}, 'austral')|e }}" id="austral-mcp-oauth-authorize-title"/>
-        <twig:Austral:Text value="{{ 'mcp.oauth.authorize.intro'|trans({'%application%': application, '%user%': user}, 'austral')|e }}"/>
+        <header class="austral-mcp-oauth-authorize-header">
+          <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'mcp.oauth.authorize.question'|trans({'%application%': application}, 'austral')|e }}" id="austral-mcp-oauth-authorize-title"/>
+          <twig:Austral:Text class="mdt10" value="{{ 'mcp.oauth.authorize.intro'|trans({'%application%': application, '%user%': user}, 'austral')|e }}"/>
+        </header>
 
-        <twig:Austral:Details title="{{ 'mcp.oauth.authorize.application'|trans({}, 'austral') }}" items="{{ [
-          {label: 'mcp.oauth.applications.fields.application'|trans({}, 'austral'), value: application, description: 'mcp.oauth.authorize.unverified'|trans({}, 'austral')},
-          {label: 'mcp.oauth.applications.fields.redirect_host'|trans({}, 'austral'), value: redirect_host, description: 'mcp.oauth.authorize.redirect_help'|trans({}, 'austral')},
-        ] }}"/>
+        <section class="austral-mcp-oauth-application mdt10" aria-labelledby="austral-mcp-oauth-application-title">
+          <twig:Austral:Title htmlTag="h3" size="sm" value="{{ 'mcp.oauth.authorize.application'|trans({}, 'austral')|e }}" id="austral-mcp-oauth-application-title"/>
+          <dl class="austral-admin-details mdt10">
+            <dt>{{ 'mcp.oauth.authorize.name'|trans }}</dt>
+            <dd>
+              <strong class="austral-mcp-oauth-application-name">{{ application }}</strong>
+              <twig:Austral:Status status="warning" value="{{ 'mcp.oauth.authorize.unverified_short'|trans({}, 'austral') }}"/>
+            </dd>
+            <dt>{{ 'mcp.oauth.applications.fields.redirect_host'|trans }}</dt>
+            <dd><code class="austral-admin-code austral-mcp-oauth-redirect-host">{{ redirect_host }}</code></dd>
+          </dl>
+          <twig:Austral:Text size="sm" id="austral-mcp-oauth-application-help" value="{{ ('mcp.oauth.authorize.unverified'|trans({}, 'austral') ~ ' ' ~ 'mcp.oauth.authorize.redirect_help'|trans({}, 'austral'))|e }}"/>
+        </section>
+
         {%- if loopback -%}
-          <div class="austral-admin-flash austral-admin-flash--warning austral-mcp-oauth-loopback" role="alert">{{ 'mcp.oauth.authorize.loopback_warning'|trans }}</div>
+          <div class="notification notification-warning is-visible austral-mcp-oauth-loopback" role="alert">
+            <p class="notification-text">{{ 'mcp.oauth.authorize.loopback_warning'|trans }}</p>
+          </div>
         {%- endif -%}
 
         <form id="austral-mcp-oauth-authorize" method="post" action="{{ path('austral_mcp_oauth_authorize') }}" class="austral-mcp-oauth-authorize-form">
@@ -43,31 +67,52 @@
           {%- for name, value in parameters -%}
             <input type="hidden" name="{{ name }}" value="{{ value }}">
           {%- endfor -%}
-          <twig:Austral:Title htmlTag="h3" size="sm" value="{{ 'mcp.oauth.authorize.scopes'|trans({}, 'austral')|e }}"/>
-          <ul class="austral-mcp-oauth-scopes">
-            <li class="austral-mcp-oauth-scope austral-mcp-oauth-scope--read">
-              <twig:Austral:Text value="{{ 'mcp.oauth.scopes.read.description'|trans({}, 'austral')|e }}"/>
-            </li>
-            {%- if write -%}
-              <li class="austral-mcp-oauth-scope austral-mcp-oauth-scope--write">
-                <twig:Austral:Form:Fields:ChoiceList type="checkbox" choices="{{ [{
-                  id: 'austral-mcp-oauth-grant-write',
-                  name: field_write,
-                  value: '1',
-                  checked: true,
-                  disabled: false,
-                  label: 'mcp.oauth.scopes.write.description'|trans({}, 'austral'),
-                }] }}"/>
-                <twig:Austral:Text value="{{ 'mcp.oauth.authorize.write_help'|trans({}, 'austral')|e }}"/>
-              </li>
-            {%- endif -%}
-          </ul>
-          <twig:Austral:Text value="{{ 'mcp.oauth.authorize.revocation'|trans({}, 'austral')|e }}"/>
-          <div class="austral-mcp-oauth-authorize-actions">
+          <twig:Austral:Title htmlTag="h3" size="sm" value="{{ 'mcp.oauth.authorize.scopes'|trans({}, 'austral')|e }}" id="austral-mcp-oauth-scopes-title" class="mdt20"/>
+          <fieldset class="austral-mcp-oauth-scopes mdt10">
+            <legend class="visually-hidden">{{ 'mcp.oauth.authorize.scopes'|trans }}</legend>
+            <ul class="austral-mcp-oauth-scopes-list">
+              {#- The reading: always granted, checked and disabled (a disabled field is not sent) -#}
+              <twig:Austral:Form:Row tag="li" typeField="checkbox" name="austral-mcp-oauth-scope-read" disabled="{{ true }}" class="austral-mcp-oauth-scope austral-mcp-oauth-scope--read pdb20">
+                <twig:block name="label_external">
+                  <twig:Austral:Form:Label tag="label" for="austral-mcp-oauth-scope-read" entitled="{{ 'mcp.oauth.scopes.read.short'|trans({}, 'austral')|e }}"/>
+                </twig:block>
+                <twig:block name="field">
+                  <twig:Austral:Form:Fields:Input type="checkbox" id="austral-mcp-oauth-scope-read" checked="{{ true }}" disabled="{{ true }}" datas="{{ {'aria-describedby': 'austral-mcp-oauth-scope-read-helper'} }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/check"/></twig:block>
+                  </twig:Austral:Form:Fields:Input>
+                </twig:block>
+                <twig:block name="helper">
+                  <ul id="austral-mcp-oauth-scope-read-helper" class="helper-content">
+                    <li class="value">{{ 'mcp.oauth.scopes.read.description'|trans({}, 'austral') }} {{ 'mcp.oauth.authorize.read_help'|trans({}, 'austral') }}</li>
+                  </ul>
+                </twig:block>
+              </twig:Austral:Form:Row>
+              {%- if write -%}
+                {#- The writing: checked, unchecked the reading only is granted -#}
+                <twig:Austral:Form:Row tag="li" typeField="checkbox" name="austral-mcp-oauth-scope-write" class="austral-mcp-oauth-scope austral-mcp-oauth-scope--write pdb20">
+                  <twig:block name="label_external">
+                    <twig:Austral:Form:Label tag="label" for="austral-mcp-oauth-grant-write" entitled="{{ 'mcp.oauth.scopes.write.short'|trans({}, 'austral')|e }}"/>
+                  </twig:block>
+                  <twig:block name="field">
+                    <twig:Austral:Form:Fields:Input type="checkbox" id="austral-mcp-oauth-grant-write" name="{{ field_write }}" value="1" checked="{{ true }}" datas="{{ {'aria-describedby': 'austral-mcp-oauth-grant-write-helper'} }}">
+                      <twig:block name="picto"><twig:Austral:Picto name="austral-picto/check"/></twig:block>
+                    </twig:Austral:Form:Fields:Input>
+                  </twig:block>
+                  <twig:block name="helper">
+                    <ul id="austral-mcp-oauth-grant-write-helper" class="helper-content">
+                      <li class="value">{{ 'mcp.oauth.scopes.write.description'|trans({}, 'austral') }} {{ 'mcp.oauth.authorize.write_help'|trans({}, 'austral') }}</li>
+                    </ul>
+                  </twig:block>
+                </twig:Austral:Form:Row>
+              {%- endif -%}
+            </ul>
+          </fieldset>
+          <twig:Austral:Text size="sm" class="austral-mcp-oauth-revocation mdt10" value="{{ 'mcp.oauth.authorize.revocation'|trans({}, 'austral')|e }}"/>
+          <div class="austral-admin-row austral-mcp-oauth-authorize-actions mdt30">
             <twig:Austral:Button htmlTag="button" type="submit" name="decision" value="{{ decision_allow }}" entitled="{{ 'mcp.oauth.authorize.allow'|trans({}, 'austral') }}" size="md" pictoLoad="{{ false }}">
               <twig:block name="picto"><twig:Austral:Picto name="austral-picto/check"/></twig:block>
             </twig:Austral:Button>
-            <twig:Austral:Button htmlTag="button" type="submit" name="decision" value="deny" entitled="{{ 'mcp.oauth.authorize.deny'|trans({}, 'austral') }}" theme="ghost" color="tertiary" size="md" pictoLoad="{{ false }}">
+            <twig:Austral:Button htmlTag="button" type="submit" name="decision" value="deny" entitled="{{ 'mcp.oauth.authorize.deny'|trans({}, 'austral') }}" theme="outline" size="md" pictoLoad="{{ false }}">
               <twig:block name="picto"><twig:Austral:Picto name="austral-picto/cross"/></twig:block>
             </twig:Austral:Button>
           </div>

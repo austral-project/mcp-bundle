@@ -15,6 +15,7 @@ namespace Austral\McpBundle\Tests\OAuth;
 
 use Austral\McpBundle\Tests\Fixtures\OAuthTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -22,7 +23,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * Austral Authorize Test.
  *
  * The authorization endpoint under the path of the admin: a user not logged in goes to the login of the admin; the
- * page of the consent shows the application, the host of its redirect URI and the scopes; the consent is a POST with
+ * page of the consent shows the application, the host of its redirect URI and the scopes, with the components of the
+ * design system (a card, labels and values read only, a row by scope, notifications); the consent is a POST with
  * the CSRF token; the answer goes to the redirect URI with the code (or the error), the state and the issuer. An
  * unknown client or a redirect URI that is not registered exactly is shown to the user, never sent to an untrusted
  * URI. PKCE S256 only. The user may grant the reading only.
@@ -76,11 +78,12 @@ final class AuthorizeTest extends OAuthTestCase
     // The user is shown by his name, else his email, never by his identifier (his id)
     self::assertStringContainsString('editor@austral.dev', $text);
     self::assertStringNotContainsString((string) $this->findUser('editor')->getId(), $text);
-    self::assertStringContainsString('Read: list and read the content', $text);
-    self::assertStringContainsString('Write: change the content', $text);
+    self::assertStringContainsString('List and read the content', $text);
+    self::assertStringContainsString('Change the content', $text);
     self::assertCount(1, $page->filterXPath("descendant::input[@type='checkbox'][@name='grant_write'][@checked]"));
     // Not a loopback host: no warning
     self::assertCount(0, $page->filterXPath("descendant::*[contains(@class, 'austral-mcp-oauth-loopback')]"));
+    self::assertCount(0, $page->filterXPath("descendant::*[contains(@class, 'notification')]"));
     // The form: POST, CSRF token, the parameters of the request
     $form = $page->filterXPath("descendant::form[@id='austral-mcp-oauth-authorize'][@method='post']");
     self::assertCount(1, $form);
@@ -89,6 +92,71 @@ final class AuthorizeTest extends OAuthTestCase
     self::assertCount(0, $page->filterXPath('descendant::*[self::script or self::style or @style]'));
     // Nothing saved before the consent
     self::assertSame([], $this->authorizations());
+  }
+
+  public function testTheConsentIsMadeOfTheComponentsOfTheDesignSystem(): void
+  {
+    [, $challenge] = self::pkce();
+    $clientId = $this->newClient(name: 'Claude <b>bold</b>');
+    $this->client->loginUser($this->findUser('editor'), 'austral_admin');
+
+    $crawler = $this->client->request('GET', self::AUTHORIZE.'?'.http_build_query(self::authorizeParameters($clientId, $challenge)));
+
+    self::assertResponseIsSuccessful();
+    $page = $crawler->filterXPath("//section[contains(@class, 'austral-admin-card')][contains(@class, 'austral-mcp-oauth-authorize')]");
+    self::assertCount(1, $page);
+    // The question (Austral:Title h2) names the section
+    self::assertSame('austral-mcp-oauth-authorize-title', $page->attr('aria-labelledby'));
+    $title = $page->filterXPath("descendant::*[@id='austral-mcp-oauth-authorize-title'][contains(@class, 'title-area')]/h2");
+    self::assertCount(1, $title);
+    self::assertSame('Allow Claude <b>bold</b> to access the site?', trim($title->text()));
+
+    // The application: labels and values read only, never fields; its name not verified (Austral:Status warning)
+    $application = $page->filterXPath("descendant::section[contains(@class, 'austral-mcp-oauth-application')]");
+    self::assertCount(1, $application);
+    self::assertCount(0, $application->filterXPath('descendant::input | descendant::*[contains(@class, \'details-value-box\')]'));
+    $details = $application->filterXPath("descendant::dl[contains(@class, 'austral-admin-details')]");
+    self::assertSame(['Name', 'Address of the application'], $details->filterXPath('descendant::dt')->each(static fn ($node): string => trim($node->text())));
+    self::assertSame('Claude <b>bold</b>', $details->filterXPath("descendant::*[contains(@class, 'austral-mcp-oauth-application-name')]")->text());
+    self::assertSame('Not verified', trim($details->filterXPath("descendant::*[contains(@class, 'status-area')][contains(@class, 'status-warning')]")->text()));
+    self::assertSame('claude.ai', $details->filterXPath("descendant::code[contains(@class, 'austral-mcp-oauth-redirect-host')]")->text());
+
+    // The scopes: a fieldset and its legend, a row by scope, a checkbox and its label (for), its helper (aria-describedby)
+    $fieldset = $page->filterXPath("descendant::form[@id='austral-mcp-oauth-authorize']//fieldset[contains(@class, 'austral-mcp-oauth-scopes')]");
+    self::assertCount(1, $fieldset);
+    self::assertSame('Rights asked for', trim($fieldset->filterXPath('descendant::legend')->text()));
+    $rows = $fieldset->filterXPath("descendant::li[contains(@class, 'field-row-checkbox')]");
+    self::assertCount(2, $rows);
+    foreach ($rows as $row)
+    {
+      $row = new Crawler($row);
+      // One checkbox and one picto by row, no ChoiceList (no check alone)
+      self::assertCount(1, $row->filterXPath("descendant::input[@type='checkbox']"));
+      self::assertCount(1, $row->filterXPath("descendant::*[contains(@class, 'check-picto')]"));
+      $input = $row->filterXPath("descendant::input[@type='checkbox']");
+      self::assertCount(1, $row->filterXPath(\sprintf("descendant::label[@for='%s']", $input->attr('id'))));
+      self::assertCount(1, $row->filterXPath(\sprintf("descendant::*[@id='%s'][contains(@class, 'helper-content')]", $input->attr('aria-describedby'))));
+    }
+    self::assertCount(0, $page->filterXPath("descendant::*[contains(@class, 'field-choice-list')]"));
+    // The reading: always granted, checked, disabled and not sent (no name)
+    $read = $rows->eq(0);
+    self::assertSame('Read', trim($read->filterXPath('descendant::label')->text()));
+    self::assertStringContainsString('Always granted', $read->filterXPath("descendant::*[contains(@class, 'helper-content')]")->text());
+    $readInput = $read->filterXPath("descendant::input[@type='checkbox'][@checked][@disabled]");
+    self::assertCount(1, $readInput);
+    self::assertSame('', (string) $readInput->attr('name'));
+    // The writing: checked, may be unchecked
+    $write = $rows->eq(1);
+    self::assertSame('Write', trim($write->filterXPath('descendant::label')->text()));
+    self::assertStringContainsString('Uncheck to give the reading only', $write->filterXPath("descendant::*[contains(@class, 'helper-content')]")->text());
+    self::assertCount(1, $write->filterXPath("descendant::input[@type='checkbox'][@name='grant_write'][@value='1'][@checked][not(@disabled)]"));
+
+    // The revocation, then "allow" (primary, first: the default button of the form) and "deny"
+    self::assertStringContainsString('You can revoke this access at any time', $page->filterXPath("descendant::*[contains(@class, 'austral-mcp-oauth-revocation')]")->text());
+    $buttons = $page->filterXPath("descendant::*[contains(@class, 'austral-mcp-oauth-authorize-actions')]/button[@type='submit'][@name='decision']");
+    self::assertSame(['allow', 'deny'], $buttons->each(static fn ($node): string => (string) $node->attr('value')));
+    self::assertStringContainsString('theme-solid', (string) $buttons->eq(0)->attr('class'));
+    self::assertStringContainsString('theme-outline', (string) $buttons->eq(1)->attr('class'));
   }
 
   public function testALoopbackRedirectUriIsAWarning(): void
@@ -100,7 +168,14 @@ final class AuthorizeTest extends OAuthTestCase
     $crawler = $this->client->request('GET', self::AUTHORIZE.'?'.http_build_query(self::authorizeParameters($clientId, $challenge, ['redirect_uri' => 'http://localhost:43123/callback'])));
 
     self::assertResponseIsSuccessful();
-    self::assertCount(1, $crawler->filterXPath("//*[contains(@class, 'austral-mcp-oauth-loopback')]"));
+    $warning = $crawler->filterXPath("//*[contains(@class, 'austral-mcp-oauth-loopback')]");
+    self::assertCount(1, $warning);
+    // A notification "warning" of the design system, in the page (not in the stack of the flashes)
+    self::assertStringContainsString('notification-warning', (string) $warning->attr('class'));
+    self::assertSame('alert', $warning->attr('role'));
+    self::assertNull($warning->attr('data-notification'));
+    self::assertStringContainsString('any program of this computer could receive the access', $warning->text());
+    self::assertSame('localhost', $crawler->filterXPath("//code[contains(@class, 'austral-mcp-oauth-redirect-host')]")->text());
   }
 
   public function testTheConsentGivesACodeWithTheStateAndTheIssuer(): void
@@ -148,6 +223,9 @@ final class AuthorizeTest extends OAuthTestCase
 
     $crawler = $this->client->request('GET', self::AUTHORIZE.'?'.http_build_query(self::authorizeParameters($clientId, $challenge, ['scope' => 'mcp:read'])));
     self::assertCount(0, $crawler->filterXPath("//input[@name='grant_write']"));
+    // Only the row of the reading
+    self::assertCount(1, $crawler->filterXPath("//fieldset[contains(@class, 'austral-mcp-oauth-scopes')]//li[contains(@class, 'field-row-checkbox')]"));
+    self::assertCount(1, $crawler->filterXPath("//input[@id='austral-mcp-oauth-scope-read'][@checked][@disabled]"));
     // Even with the checkbox sent
     $location = $this->consent(self::authorizeParameters($clientId, $challenge, ['scope' => 'mcp:read']), true, true);
 
@@ -230,11 +308,16 @@ final class AuthorizeTest extends OAuthTestCase
     $clientId = $this->newClient();
     $this->client->loginUser($this->findUser('root'), 'austral_admin');
 
-    $this->client->request('GET', self::AUTHORIZE.'?'.http_build_query(self::authorizeParameters($clientId, $challenge, $overrides)));
+    $crawler = $this->client->request('GET', self::AUTHORIZE.'?'.http_build_query(self::authorizeParameters($clientId, $challenge, $overrides)));
 
     self::assertResponseStatusCodeSame(400);
     self::assertFalse($this->client->getResponse()->headers->has('Location'));
     self::assertStringContainsString($message, (string) $this->client->getResponse()->getContent());
+    // A notification "error" of the design system, in the card; no form
+    $error = $crawler->filterXPath("//section[contains(@class, 'austral-mcp-oauth-authorize')]//*[contains(@class, 'notification-error')][@role='alert']");
+    self::assertCount(1, $error);
+    self::assertStringContainsString($message, $error->text());
+    self::assertCount(0, $crawler->filterXPath("//form[@id='austral-mcp-oauth-authorize']"));
   }
 
   public function testTheRedirectUriMayBeOmittedWhenTheClientHasOnlyOne(): void

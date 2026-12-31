@@ -62,19 +62,22 @@ mcp:
     scopes:
       read:
         short:                                  "Read"
-        description:                            "Read: list and read the content you can read in the admin."
+        description:                            "List and read the content you can read in the admin."
       write:
         short:                                  "Write"
-        description:                            "Write: change the content you can change in the admin."
+        description:                            "Change the content you can change in the admin."
     authorize:
       title:                                    "Connect an application"
       question:                                 "Allow %application% to access the site?"
       intro:                                    "The application %application% asks to act on the content of the site with your account (%user%), through the MCP server. It never gets more rights than you have in the admin."
       application:                              "Application"
-      unverified:                               "Name given by the application itself, not verified: check the address below."
+      name:                                     "Name"
+      unverified:                               "The name is given by the application itself and is not verified: rely on its address instead."
+      unverified_short:                         "Not verified"
       redirect_help:                            "The address where the application receives the access."
       loopback_warning:                         "This application runs on a computer (local address): any program of this computer could receive the access. Allow it only if you have just started the connection yourself, from an application you trust."
       scopes:                                   "Rights asked for"
+      read_help:                                "Always granted: every connection needs it."
       write_help:                               "Uncheck to give the reading only."
       revocation:                               "You can revoke this access at any time in \"My account\"."
       allow:                                    "Allow"
